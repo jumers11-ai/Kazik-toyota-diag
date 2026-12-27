@@ -1,0 +1,19 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/captures
+.externalNativeBuildCache
+.cxx
+*.apk
+*.aab
+/app/build
+/app/release
+catalog.sqlite
+*.jks
+local.properties
+# release.keystore IS committed on purpose: it is the one fixed signing identity that
+# lets every CI-built APK upgrade-install over the previous one. See README "Signing".
+!release.keystore

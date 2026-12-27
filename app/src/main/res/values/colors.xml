@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="toyota_red">#EB0A1E</color>
+    <color name="toyota_red_dark">#A30714</color>
+    <color name="jet_black">#0B0D0F</color>
+    <color name="surface_dark">#15181C</color>
+    <color name="surface_elevated">#1E2227</color>
+    <color name="accent_cyan">#00D9C0</color>
+    <color name="accent_amber">#FFB020</color>
+    <color name="text_primary">#F2F4F6</color>
+    <color name="text_secondary">#9AA3AC</color>
+    <color name="status_ok">#33D17A</color>
+    <color name="status_warn">#FFB020</color>
+    <color name="status_error">#FF4D4F</color>
+</resources>

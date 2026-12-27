@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kazik Toyota Diag</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_dtc">Fault codes</string>
+    <string name="nav_tests">Active tests</string>
+    <string name="nav_adapt">Adaptations</string>
+    <string name="nav_service">Service</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Connection -->
+    <string name="connect_title">Connect to ELM327</string>
+    <string name="connect_bluetooth">Bluetooth</string>
+    <string name="connect_wifi">Wi-Fi</string>
+    <string name="connect_scan">Scan for devices</string>
+    <string name="connect_connecting">Connecting…</string>
+    <string name="connect_connected">Connected</string>
+    <string name="connect_disconnected">Disconnected</string>
+    <string name="connect_failed">Connection failed</string>
+    <string name="connect_select_device">Select an ELM327 adapter</string>
+    <string name="connect_no_devices">No paired Bluetooth devices found. Pair your ELM327 adapter first in Android Bluetooth settings.</string>
+
+    <!-- Vehicle -->
+    <string name="vehicle_title">Vehicle</string>
+    <string name="vehicle_vin">VIN</string>
+    <string name="vehicle_decode_vin">Decode VIN</string>
+    <string name="vehicle_read_from_ecu">Read VIN from ECU</string>
+    <string name="vehicle_search">Search model…</string>
+    <string name="vehicle_manual">Choose manually</string>
+
+    <!-- Catalog -->
+    <string name="catalog_title">Toyota factory catalog</string>
+    <string name="catalog_download">Download catalog (~330 MB)</string>
+    <string name="catalog_verify">Verify integrity</string>
+    <string name="catalog_ready">Catalog ready</string>
+    <string name="catalog_missing">Catalog not downloaded yet. Vehicle‑specific DTC text, adaptations and calibrations need it.</string>
+    <string name="catalog_downloading">Downloading…</string>
+
+    <!-- DTC -->
+    <string name="dtc_scan">Scan all ECUs</string>
+    <string name="dtc_clear">Clear codes</string>
+    <string name="dtc_clear_confirm_title">Clear all fault codes?</string>
+    <string name="dtc_clear_confirm_body">This clears confirmed, pending and permanent codes on every responding ECU. Only do this with the engine off and ignition on.</string>
+    <string name="dtc_none_found">No fault codes found</string>
+    <string name="dtc_freeze_frame">Freeze frame</string>
+    <string name="dtc_confirmed">Confirmed</string>
+    <string name="dtc_pending">Pending</string>
+    <string name="dtc_permanent">Permanent</string>
+
+    <!-- Active tests -->
+    <string name="tests_warning">Active tests actuate real components. Use only on a parked vehicle with a stable battery (≥ 12.2 V).</string>
+    <string name="tests_run">Run</string>
+    <string name="tests_stop">Stop</string>
+
+    <!-- Adaptations -->
+    <string name="adapt_title">Adaptations &amp; calibrations</string>
+    <string name="adapt_read">Read current value</string>
+    <string name="adapt_write">Write</string>
+    <string name="adapt_write_confirm">Write this setting to the ECU?</string>
+    <string name="adapt_verify_fail">Written but read‑back verification failed (Unverified)</string>
+
+    <!-- Service -->
+    <string name="service_oil_reset">Engine oil maintenance reset</string>
+    <string name="service_throttle_relearn">Throttle body relearn</string>
+    <string name="service_battery_reset">New battery registration (EMPS)</string>
+    <string name="service_steering_calibration">Steering angle sensor calibration</string>
+    <string name="service_epb_maintenance">Electric parking brake maintenance mode</string>
+    <string name="service_tpms_register">TPMS sensor registration</string>
+
+    <!-- Settings -->
+    <string name="settings_language">Language</string>
+    <string name="settings_protocol">Protocol override</string>
+    <string name="settings_about">About</string>
+    <string name="settings_disclaimer">This app sends diagnostic commands directly to vehicle ECUs. Use at your own risk, only on a parked vehicle.</string>
+</resources>

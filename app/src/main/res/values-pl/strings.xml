@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kazik Toyota Diag</string>
+
+    <string name="nav_dashboard">Pulpit</string>
+    <string name="nav_dtc">Kody błędów</string>
+    <string name="nav_tests">Testy aktywne</string>
+    <string name="nav_adapt">Adaptacje</string>
+    <string name="nav_service">Serwis</string>
+    <string name="nav_settings">Ustawienia</string>
+
+    <string name="connect_title">Połącz z ELM327</string>
+    <string name="connect_bluetooth">Bluetooth</string>
+    <string name="connect_wifi">Wi-Fi</string>
+    <string name="connect_scan">Szukaj urządzeń</string>
+    <string name="connect_connecting">Łączenie…</string>
+    <string name="connect_connected">Połączono</string>
+    <string name="connect_disconnected">Rozłączono</string>
+    <string name="connect_failed">Połączenie nieudane</string>
+    <string name="connect_select_device">Wybierz adapter ELM327</string>
+    <string name="connect_no_devices">Nie znaleziono sparowanych urządzeń Bluetooth. Sparuj najpierw adapter ELM327 w ustawieniach Bluetooth Androida.</string>
+
+    <string name="vehicle_title">Pojazd</string>
+    <string name="vehicle_vin">VIN</string>
+    <string name="vehicle_decode_vin">Dekoduj VIN</string>
+    <string name="vehicle_read_from_ecu">Odczytaj VIN z ECU</string>
+    <string name="vehicle_search">Szukaj modelu…</string>
+    <string name="vehicle_manual">Wybierz ręcznie</string>
+
+    <string name="catalog_title">Fabryczny katalog Toyoty</string>
+    <string name="catalog_download">Pobierz katalog (~330 MB)</string>
+    <string name="catalog_verify">Sprawdź integralność</string>
+    <string name="catalog_ready">Katalog gotowy</string>
+    <string name="catalog_missing">Katalog nie został jeszcze pobrany. Opisy DTC, adaptacje i kalibracje dla konkretnego pojazdu wymagają go.</string>
+    <string name="catalog_downloading">Pobieranie…</string>
+
+    <string name="dtc_scan">Skanuj wszystkie sterowniki</string>
+    <string name="dtc_clear">Kasuj kody</string>
+    <string name="dtc_clear_confirm_title">Skasować wszystkie kody błędów?</string>
+    <string name="dtc_clear_confirm_body">Kasuje kody potwierdzone, oczekujące i stałe na każdym odpowiadającym sterowniku. Rób to tylko przy wyłączonym silniku i włączonym zapłonie.</string>
+    <string name="dtc_none_found">Nie znaleziono kodów błędów</string>
+    <string name="dtc_freeze_frame">Zamrożona klatka</string>
+    <string name="dtc_confirmed">Potwierdzone</string>
+    <string name="dtc_pending">Oczekujące</string>
+    <string name="dtc_permanent">Stałe</string>
+
+    <string name="tests_warning">Testy aktywne sterują rzeczywistymi podzespołami. Używaj tylko w zaparkowanym pojeździe ze stabilnym akumulatorem (≥ 12,2 V).</string>
+    <string name="tests_run">Uruchom</string>
+    <string name="tests_stop">Zatrzymaj</string>
+
+    <string name="adapt_title">Adaptacje i kalibracje</string>
+    <string name="adapt_read">Odczytaj bieżącą wartość</string>
+    <string name="adapt_write">Zapisz</string>
+    <string name="adapt_write_confirm">Zapisać to ustawienie do sterownika?</string>
+    <string name="adapt_verify_fail">Zapisano, ale weryfikacja odczytu nie powiodła się (niezweryfikowane)</string>
+
+    <string name="service_oil_reset">Reset inspekcji wymiany oleju</string>
+    <string name="service_throttle_relearn">Nauka przepustnicy</string>
+    <string name="service_battery_reset">Rejestracja nowego akumulatora (EMPS)</string>
+    <string name="service_steering_calibration">Kalibracja czujnika kąta skrętu kierownicy</string>
+    <string name="service_epb_maintenance">Tryb serwisowy elektrycznego hamulca postojowego</string>
+    <string name="service_tpms_register">Rejestracja czujników TPMS</string>
+
+    <string name="settings_language">Język</string>
+    <string name="settings_protocol">Wymuszony protokół</string>
+    <string name="settings_about">O aplikacji</string>
+    <string name="settings_disclaimer">Ta aplikacja wysyła komendy diagnostyczne bezpośrednio do sterowników pojazdu. Używaj na własne ryzyko, tylko w zaparkowanym pojeździe.</string>
+</resources>
