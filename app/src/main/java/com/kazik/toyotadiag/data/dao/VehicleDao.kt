@@ -9,7 +9,7 @@ interface VehicleDao {
     @Query("SELECT * FROM saved_vehicles ORDER BY lastConnectedAt DESC")
     fun observeAll(): Flow<List<SavedVehicleEntity>>
 
-    @Query("SELECT * FROM saved_vehicles WHERE vin = ? LIMIT 1")
+    @Query("SELECT * FROM saved_vehicles WHERE vin = :vin LIMIT 1")
     suspend fun findByVin(vin: String): SavedVehicleEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
