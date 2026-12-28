@@ -38,4 +38,9 @@ class Prefs(context: Context) {
     var simulationMode: Boolean
         get() = sp.getBoolean("simulation_mode", false)
         set(v) = sp.edit().putBoolean("simulation_mode", v).apply()
+
+    /** PIDs (hex, comma-separated) the Dashboard shows for the engine module; empty = defaults. */
+    var selectedPidsCsv: String
+        get() = sp.getString("selected_pids", "") ?: ""
+        set(v) = sp.edit().putString("selected_pids", v).apply()
 }

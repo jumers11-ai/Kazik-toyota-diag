@@ -74,6 +74,12 @@ class DiagnosticRepository(
     private val _dtcList = MutableStateFlow<List<DtcEntry>>(emptyList())
     val dtcList: StateFlow<List<DtcEntry>> = _dtcList
 
+    private val _foundModules = MutableStateFlow<List<ToyotaEcu>>(emptyList())
+    val foundModules: StateFlow<List<ToyotaEcu>> = _foundModules
+
+    private val _scanningModules = MutableStateFlow(false)
+    val scanningModules: StateFlow<Boolean> = _scanningModules
+
     private var pollingJob: Job? = null
 
     // ───────────────────────────── Connection lifecycle ─────────────────────────────
@@ -131,6 +137,7 @@ class DiagnosticRepository(
         _connectionState.value = ConnectionState.Disconnected
         _liveData.value = emptyMap()
         _dtcList.value = emptyList()
+        _foundModules.value = emptyList()
     }
 
     val isConnected: Boolean get() = _connectionState.value is ConnectionState.Connected
@@ -160,6 +167,23 @@ class DiagnosticRepository(
     fun stopLivePolling() {
         pollingJob?.cancel()
         pollingJob = null
+    }
+
+    /**
+     * Scans every known Toyota CAN ECU address (engine, transmission, hybrid, meter,
+     * A/C, body/gateway, ABS/VSC, EPS, SRS) with UDS TesterPresent and reports which
+     * ones actually answer on this vehicle — so the Dashboard can offer live data
+     * per responding module instead of guessing which ECUs exist.
+     */
+    suspend fun scanModules(): List<ToyotaEcu> = withContext(Dispatchers.IO) {
+        _scanningModules.value = true
+        try {
+            val found = udsClient?.scanEcus() ?: emptyList()
+            _foundModules.value = found
+            found
+        } finally {
+            _scanningModules.value = false
+        }
     }
 
     // ────────────────────────────────── DTCs ──────────────────────────────────

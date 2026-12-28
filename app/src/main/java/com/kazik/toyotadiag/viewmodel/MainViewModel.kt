@@ -15,13 +15,18 @@ import com.kazik.toyotadiag.elm.ObdProtocol
 import com.kazik.toyotadiag.kwp.CorollaE12ActiveTests
 import com.kazik.toyotadiag.kwp.KwpActiveTest
 import com.kazik.toyotadiag.kwp.KwpTestKind
+import com.kazik.toyotadiag.data.entity.LiveDataSampleEntity
 import com.kazik.toyotadiag.obd.DtcEntry
 import com.kazik.toyotadiag.obd.LiveValue
+import com.kazik.toyotadiag.obd.ObdPid
 import com.kazik.toyotadiag.repository.ConnectionState
 import com.kazik.toyotadiag.uds.ToyotaEcu
+import com.kazik.toyotadiag.util.CsvExporter
 import com.kazik.toyotadiag.util.Prefs
 import com.kazik.toyotadiag.util.ReleaseInfo
 import com.kazik.toyotadiag.util.UpdateChecker
+import java.io.File
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -77,6 +82,97 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
 
     val klineActiveTests: List<KwpActiveTest> = CorollaE12ActiveTests
+
+    // ───────────────────────── Module scan / per-module live data / CSV log ─────────────────────────
+
+    val foundModules: StateFlow<List<ToyotaEcu>> get() = repo.foundModules
+    val scanningModules: StateFlow<Boolean> get() = repo.scanningModules
+
+    /** null = "Silnik (OBD)", the only module with real, decoded live-data PIDs ported so far. */
+    private val _selectedModule = MutableStateFlow<ToyotaEcu?>(null)
+    val selectedModule: StateFlow<ToyotaEcu?> = _selectedModule.asStateFlow()
+
+    private val _selectedPids = MutableStateFlow(loadSelectedPids())
+    val selectedPids: StateFlow<List<Int>> = _selectedPids.asStateFlow()
+
+    private val _isLogging = MutableStateFlow(false)
+    val isLogging: StateFlow<Boolean> = _isLogging.asStateFlow()
+
+    private val _lastCsvFile = MutableStateFlow<File?>(null)
+    val lastCsvFile: StateFlow<File?> = _lastCsvFile.asStateFlow()
+
+    private var csvJob: Job? = null
+    private var csvSamples = ArrayList<LiveDataSampleEntity>()
+
+    private fun loadSelectedPids(): List<Int> {
+        val csv = prefs.selectedPidsCsv
+        if (csv.isBlank()) return ObdPid.CORE_FAST_PIDS.toList()
+        return csv.split(",").mapNotNull { it.trim().toIntOrNull(16) }.ifEmpty { ObdPid.CORE_FAST_PIDS.toList() }
+    }
+
+    private fun saveSelectedPids(pids: List<Int>) {
+        prefs.selectedPidsCsv = pids.joinToString(",") { "%02X".format(it) }
+    }
+
+    fun scanModules() {
+        viewModelScope.launch {
+            repo.scanModules()
+        }
+    }
+
+    /** Pick which responding module to show on the Dashboard. null switches back to engine OBD data. */
+    fun selectModule(ecu: ToyotaEcu?) {
+        _selectedModule.value = ecu
+        if (ecu == null) {
+            repo.startLivePolling(_selectedPids.value.toIntArray())
+        } else {
+            // No decoded live-data PID table exists yet for this module (the factory
+            // catalog's Data-List definitions aren't ported) — stop polling rather than
+            // show numbers that would be invented.
+            repo.stopLivePolling()
+        }
+    }
+
+    fun togglePid(pid: Int) {
+        val current = _selectedPids.value
+        val next = if (pid in current) current - pid else (current + pid).sorted()
+        _selectedPids.value = next
+        saveSelectedPids(next)
+        if (_selectedModule.value == null) repo.startLivePolling(next.toIntArray())
+    }
+
+    fun startCsvLogging() {
+        if (_isLogging.value) return
+        csvSamples = ArrayList()
+        _isLogging.value = true
+        csvJob = viewModelScope.launch {
+            repo.liveData.collect { snapshot ->
+                if (!_isLogging.value) return@collect
+                val now = System.currentTimeMillis()
+                for (pid in _selectedPids.value) {
+                    val v = snapshot[pid] ?: continue
+                    csvSamples.add(
+                        LiveDataSampleEntity(
+                            sessionId = now, timestamp = now, pid = pid,
+                            label = v.label, value = v.value, unit = v.unit,
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun stopCsvLogging() {
+        _isLogging.value = false
+        csvJob?.cancel()
+        csvJob = null
+        if (csvSamples.isNotEmpty()) {
+            val file = CsvExporter.export(app, System.currentTimeMillis(), csvSamples)
+            _lastCsvFile.value = file
+            _statusMessage.value = "Zapisano log do pliku: ${file.name}"
+        }
+        csvSamples = ArrayList()
+    }
 
     init {
         if (prefs.autoCheckUpdates) checkForUpdate()
@@ -134,8 +230,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // ───────────────────────────────── Live data ─────────────────────────────────
 
-    fun startDashboardPolling() = repo.startLivePolling()
-    fun stopDashboardPolling() = repo.stopLivePolling()
+    fun startDashboardPolling() {
+        if (_selectedModule.value == null) repo.startLivePolling(_selectedPids.value.toIntArray())
+    }
+    fun stopDashboardPolling() {
+        repo.stopLivePolling()
+        if (_isLogging.value) stopCsvLogging()
+    }
 
     // ──────────────────────────────────── VIN / vehicle ────────────────────────────────────
 
