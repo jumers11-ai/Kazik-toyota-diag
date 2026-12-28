@@ -14,11 +14,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
 import com.kazik.toyotadiag.obd.ObdPid
 import com.kazik.toyotadiag.repository.ConnectionState
 import com.kazik.toyotadiag.ui.components.MetricCard
 import com.kazik.toyotadiag.ui.components.SectionHeader
 import com.kazik.toyotadiag.ui.theme.*
+import com.kazik.toyotadiag.uds.EpsDidReference
+import com.kazik.toyotadiag.uds.ToyotaEcu
 import com.kazik.toyotadiag.viewmodel.MainViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,7 +95,7 @@ fun DashboardScreen(vm: MainViewModel) {
             }
         }
 
-        if (selectedModule != null) {
+        if (selectedModule != null && selectedModule != ToyotaEcu.EPS_EMPS) {
             Text(
                 "Moduł ${selectedModule!!.displayName} odpowiada na magistrali. Dekodowane dane na żywo " +
                     "(formuły z fabrycznego Data List) są dziś dostępne tylko dla silnika (OBD) — kody " +
@@ -100,6 +104,10 @@ fun DashboardScreen(vm: MainViewModel) {
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             )
+        }
+
+        if (selectedModule == ToyotaEcu.EPS_EMPS) {
+            EpsReferencePanel(vm)
         }
 
         // ───────────────────────── Wybór parametrów + log CSV ─────────────────────────
@@ -176,5 +184,53 @@ fun DashboardScreen(vm: MainViewModel) {
             },
             confirmButton = { TextButton(onClick = { showPidPicker = false }) { Text("Gotowe") } },
         )
+    }
+}
+
+/**
+ * Named DIDs confirmed for one specific EPS software id (see [EpsDidReference]) — a
+ * one-shot read, not continuous polling, since no decode formula was recovered for
+ * these (raw hex only). Deliberately labelled with its narrow scope.
+ */
+@Composable
+private fun EpsReferencePanel(vm: MainViewModel) {
+    val values by vm.epsDidValues.collectAsState()
+    val reading by vm.epsReading.collectAsState()
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceElevated),
+        shape = RoundedCornerShape(14.dp),
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Text(
+                "Znane DID-y EPS (potwierdzone dla ${EpsDidReference.CONFIRMED_VEHICLE}, " +
+                    "software id ${EpsDidReference.CONFIRMED_SOFTWARE_ID})",
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                "Nazwy i długości potwierdzone, bez wzoru przeliczeniowego — wartości surowe (hex). " +
+                    "Na innym wariancie sterownika EPS te same DID-y mogą oznaczać co innego.",
+                color = TextSecondary,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(Modifier.height(8.dp))
+            Button(onClick = { vm.readEpsReference() }, enabled = !reading) {
+                Text(if (reading) "Odczytywanie…" else "Odczytaj znane DID-y EPS")
+            }
+            if (values.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                EpsDidReference.DIDS.forEach { entry ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(entry.name, color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            values[entry.did] ?: "—",
+                            color = AccentCyan,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+        }
     }
 }

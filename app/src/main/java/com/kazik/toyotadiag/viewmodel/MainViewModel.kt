@@ -20,6 +20,7 @@ import com.kazik.toyotadiag.obd.DtcEntry
 import com.kazik.toyotadiag.obd.LiveValue
 import com.kazik.toyotadiag.obd.ObdPid
 import com.kazik.toyotadiag.repository.ConnectionState
+import com.kazik.toyotadiag.uds.EpsDidReference
 import com.kazik.toyotadiag.uds.ToyotaEcu
 import com.kazik.toyotadiag.util.CsvExporter
 import com.kazik.toyotadiag.util.Prefs
@@ -130,6 +131,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // catalog's Data-List definitions aren't ported) — stop polling rather than
             // show numbers that would be invented.
             repo.stopLivePolling()
+        }
+    }
+
+    // Known EPS DIDs (one confirmed software id — see EpsDidReference) shown as raw hex
+    // only when the EPS/EMPS module is selected; this is a reference read, not polling.
+    private val _epsDidValues = MutableStateFlow<Map<Int, String>>(emptyMap())
+    val epsDidValues: StateFlow<Map<Int, String>> = _epsDidValues.asStateFlow()
+
+    private val _epsReading = MutableStateFlow(false)
+    val epsReading: StateFlow<Boolean> = _epsReading.asStateFlow()
+
+    fun readEpsReference() {
+        val uds = repo.udsClient ?: return
+        viewModelScope.launch {
+            _epsReading.value = true
+            val out = LinkedHashMap<Int, String>()
+            for (entry in EpsDidReference.DIDS) {
+                val bytes = uds.readDid(ToyotaEcu.EPS_EMPS, entry.did)
+                out[entry.did] = bytes?.joinToString(" ") { "%02X".format(it and 0xFF) } ?: "—"
+            }
+            _epsDidValues.value = out
+            _epsReading.value = false
         }
     }
 
