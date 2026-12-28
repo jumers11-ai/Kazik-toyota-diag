@@ -45,8 +45,14 @@ android {
             signingConfig = signingConfigs.getByName("release")
         }
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // Minify/shrink are deliberately OFF. R8 on a Compose app with minimal keep
+            // rules was stripping classes needed at startup, so the installed release APK
+            // crashed on launch ("won't open"). The APK is ~346 MB because of the embedded
+            // factory catalog anyway, so shrinking a few hundred KB of code buys nothing
+            // and only risks launch crashes. Keeping them off makes release behave like the
+            // (working) debug build.
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("release")
         }

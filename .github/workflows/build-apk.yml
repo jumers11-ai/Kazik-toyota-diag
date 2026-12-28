@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,6 +24,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - name: Accept Android SDK licenses
         run: |
@@ -44,18 +49,22 @@ jobs:
           echo "code=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
           echo "name=1.0.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug -PappVersionCode=${{ steps.ver.outputs.code }} -PappVersionName=${{ steps.ver.outputs.name }} --stacktrace
-
       - name: Build release APK (signed)
-        run: ./gradlew assembleRelease -PappVersionCode=${{ steps.ver.outputs.code }} -PappVersionName=${{ steps.ver.outputs.name }} --stacktrace
+        run: ./gradlew assembleRelease -PappVersionCode=${{ steps.ver.outputs.code }} -PappVersionName=${{ steps.ver.outputs.name }} --stacktrace --no-daemon
 
-      # NOTE: the signed release APK is published only to the GitHub Release below.
-      # It is intentionally NOT uploaded via actions/upload-artifact, because each APK
-      # now embeds the 344 MB factory catalog (~100 MB per APK) and the Actions artifact
-      # storage quota fills up after only a few builds. Release assets do not count
-      # against that quota and are what the in-app updater downloads anyway.
-      - name: Rename APKs for the GitHub Release assets
+      - name: Build debug APK
+        run: ./gradlew assembleDebug -PappVersionCode=${{ steps.ver.outputs.code }} -PappVersionName=${{ steps.ver.outputs.name }} --stacktrace --no-daemon
+
+      - name: Verify the release APK is signed
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          echo "Release APK: $APK ($(du -h "$APK" | cut -f1))"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK"
+
+      # APKs are published only to the GitHub Release (release assets do not count against
+      # the Actions artifact storage quota, which fills up fast now that each APK embeds
+      # the ~344 MB factory catalog). This is also where the in-app updater downloads from.
+      - name: Collect APKs for the GitHub Release
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/release/*.apk "dist/kazik-toyota-diag-v${{ steps.ver.outputs.name }}.apk"
