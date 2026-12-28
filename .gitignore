@@ -17,3 +17,4 @@ local.properties
 # release.keystore IS committed on purpose: it is the one fixed signing identity that
 # lets every CI-built APK upgrade-install over the previous one. See README "Signing".
 !release.keystore
+windows/__pycache__/

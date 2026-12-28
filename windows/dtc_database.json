@@ -1,0 +1,394 @@
+{
+  "B0100": {
+    "desc": "Driver Side Airbag Squib Circuit Malfunction",
+    "pl": "Błąd obwodu zapłonnika poduszki powietrznej kierowcy (taśma zegarowa kierownicy)."
+  },
+  "B0101": {
+    "desc": "Driver Side Airbag Squib Circuit Open",
+    "pl": "Przerwa obwodu poduszki powietrznej kierowcy."
+  },
+  "B0105": {
+    "desc": "Passenger Side Airbag Squib Circuit Malfunction",
+    "pl": "Błąd obwodu zapłonnika poduszki powietrznej pasażera."
+  },
+  "B0106": {
+    "desc": "Passenger Side Airbag Squib Circuit Open",
+    "pl": "Przerwa obwodu poduszki powietrznej pasażera."
+  },
+  "B0110": {
+    "desc": "Side Airbag Squib RH Circuit Malfunction",
+    "pl": "Błąd poduszki bocznej prawej."
+  },
+  "B0115": {
+    "desc": "Side Airbag Squib LH Circuit Malfunction",
+    "pl": "Błąd poduszki bocznej lewej."
+  },
+  "B0130": {
+    "desc": "Seat Belt Pretensioner RH Circuit",
+    "pl": "Błąd napinacza pasa bezpieczeństwa pasażera."
+  },
+  "B0135": {
+    "desc": "Seat Belt Pretensioner LH Circuit",
+    "pl": "Błąd napinacza pasa bezpieczeństwa kierowcy."
+  },
+  "B1100": {
+    "desc": "Airbag Sensor Assembly Malfunction",
+    "pl": "Błąd centralnego modułu czujników SRS."
+  },
+  "B1135": {
+    "desc": "Disconnected Airbag Wire Harness",
+    "pl": "Odłączona wiązka przewodów poduszek powietrznych."
+  },
+  "B2795": {
+    "desc": "Unregistered Key Code",
+    "pl": "Niezarejestrowany kod klucza w systemie immobilizera."
+  },
+  "B2796": {
+    "desc": "No Communication in Immobiliser System",
+    "pl": "Brak komunikacji z chipem transponderowym klucza (antena stacyjki)."
+  },
+  "B2797": {
+    "desc": "Communication Malfunction No. 1",
+    "pl": "Błąd komunikacji klucza nr 1."
+  },
+  "B2798": {
+    "desc": "Communication Malfunction No. 2",
+    "pl": "Błąd komunikacji klucza nr 2."
+  },
+  "B2799": {
+    "desc": "Engine Immobiliser System Malfunction",
+    "pl": "Niezgodność linii komunikacji między immobilizerem a sterownikiem silnika (EFI). Pojazd blokuje rozruch/zapłon."
+  },
+  "C0051": {
+    "desc": "Steering Sensor Signal Malfunction",
+    "pl": "Błąd sygnału czujnika kąta skrętu kierownicy."
+  },
+  "C0200": {
+    "desc": "Front Speed Sensor RH Circuit Malfunction",
+    "pl": "Błąd obwodu czujnika prędkości koła przedniego prawego."
+  },
+  "C0205": {
+    "desc": "Front Speed Sensor LH Circuit Malfunction",
+    "pl": "Błąd obwodu czujnika prędkości koła przedniego lewego."
+  },
+  "C0210": {
+    "desc": "Rear Speed Sensor RH Circuit Malfunction",
+    "pl": "Błąd obwodu czujnika prędkości koła tylnego prawego."
+  },
+  "C0215": {
+    "desc": "Rear Speed Sensor LH Circuit Malfunction",
+    "pl": "Błąd obwodu czujnika prędkości koła tylnego lewego."
+  },
+  "C0226": {
+    "desc": "Brake Actuator SFR Solenoid Circuit",
+    "pl": "Błąd elektrozaworu ABS przedniego prawego."
+  },
+  "C0236": {
+    "desc": "Brake Actuator SFL Solenoid Circuit",
+    "pl": "Błąd elektrozaworu ABS przedniego lewego."
+  },
+  "C0278": {
+    "desc": "ABS Pump Motor Relay Circuit Malfunction",
+    "pl": "Błąd przekaźnika silnika pompy ABS."
+  },
+  "C0279": {
+    "desc": "ABS Solenoid Relay Circuit Malfunction",
+    "pl": "Błąd przekaźnika elektrozaworów ABS."
+  },
+  "C1201": {
+    "desc": "Engine Control System Malfunction (ABS/VSC)",
+    "pl": "Sterownik ABS wyłączył VSC/TRC z powodu zarejestrowanej usterki silnika (Check Engine)."
+  },
+  "C1223": {
+    "desc": "ABS Control System Malfunction",
+    "pl": "Ogólna usterka układu sterowania ABS."
+  },
+  "C1241": {
+    "desc": "Low Battery Positive Voltage (ABS)",
+    "pl": "Niskie napięcie zasilania sterownika ABS (< 10,5 V)."
+  },
+  "C1246": {
+    "desc": "Master Cylinder Pressure Sensor Malfunction",
+    "pl": "Błąd czujnika ciśnienia pompy hamulcowej głównej."
+  },
+  "C1249": {
+    "desc": "Open Circuit in Stop Light Switch Circuit",
+    "pl": "Przerwa w obwodzie wyłącznika świateł STOP."
+  },
+  "C1511": {
+    "desc": "Torque Sensor Circuit Malfunction (EMPS)",
+    "pl": "Błąd czujnika momentu obrotowego kolumny elektrycznego wspomagania kierownicy."
+  },
+  "C1512": {
+    "desc": "Torque Sensor Circuit Range/Performance",
+    "pl": "Odchylenie sygnału czujnika momentu EMPS."
+  },
+  "C1513": {
+    "desc": "Torque Sensor Deviation Excessive (EMPS)",
+    "pl": "Zbyt duże odchylenie sygnałów czujnika momentu obrotowego EPS."
+  },
+  "C1514": {
+    "desc": "Torque Sensor Power Supply Malfunction (EMPS)",
+    "pl": "Błąd zasilania czujnika momentu obrotowego EPS."
+  },
+  "C1515": {
+    "desc": "Torque Sensor Zero Point Adjustment Not Performed (EMPS)",
+    "pl": "Nie wykonano regulacji punktu zerowego czujnika momentu obrotowego EPS."
+  },
+  "C1516": {
+    "desc": "Torque Sensor Zero Point Adjustment Incomplete (EMPS)",
+    "pl": "Regulacja punktu zerowego czujnika momentu obrotowego EPS nie została ukończona."
+  },
+  "C1517": {
+    "desc": "Torque Hold (EMPS)",
+    "pl": "Wspomaganie kierownicy utrzymuje ostatnią poprawną wartość momentu (tryb awaryjny)."
+  },
+  "C1521": {
+    "desc": "Motor Malfunction (EMPS)",
+    "pl": "Błąd silnika elektrycznego wspomagania kierownicy."
+  },
+  "C1522": {
+    "desc": "Motor Current Overload (EMPS)",
+    "pl": "Przeciążenie prądowe silnika EMPS (maksymalne obciążenie na biegu jałowym)."
+  },
+  "C1523": {
+    "desc": "Motor Terminal Malfunction 1 (EMPS)",
+    "pl": "Błąd zacisku silnika elektrycznego wspomagania kierownicy (obwód 1)."
+  },
+  "C1524": {
+    "desc": "Motor Terminal Malfunction 2 (EMPS)",
+    "pl": "Błąd zacisku silnika elektrycznego wspomagania kierownicy (obwód 2)."
+  },
+  "C1531": {
+    "desc": "CPU Malfunction (EMPS)",
+    "pl": "Błąd procesora sterownika elektrycznego wspomagania kierownicy."
+  },
+  "C1532": {
+    "desc": "ECU Malfunction (EMPS)",
+    "pl": "Wewnętrzny błąd sterownika elektrycznego wspomagania kierownicy."
+  },
+  "C1533": {
+    "desc": "Temperature Sensor Malfunction (EMPS)",
+    "pl": "Błąd czujnika temperatury sterownika EPS."
+  },
+  "C1534": {
+    "desc": "EEPROM Error (EMPS)",
+    "pl": "Błąd pamięci EEPROM sterownika elektrycznego wspomagania kierownicy."
+  },
+  "C1541": {
+    "desc": "Vehicle Speed Signal Malfunction (EMPS)",
+    "pl": "Utrata sygnału prędkości pojazdu do sterownika EMPS."
+  },
+  "C1544": {
+    "desc": "Engine Revolution Signal Malfunction (EMPS)",
+    "pl": "Błąd sygnału obrotów silnika odbieranego przez sterownik EPS."
+  },
+  "C1551": {
+    "desc": "Power Source Voltage Malfunction (EMPS)",
+    "pl": "Chwilowy spadek napięcia zasilania sterownika EMPS poniżej progu na biegu jałowym."
+  },
+  "C1552": {
+    "desc": "P/S Computer IG Power Supply Malfunction",
+    "pl": "Problem zasilania stacyjki sterownika EMPS."
+  },
+  "C1554": {
+    "desc": "Power Supply Relay Malfunction (EMPS)",
+    "pl": "Błąd przekaźnika zasilania elektrycznego wspomagania kierownicy."
+  },
+  "C1555": {
+    "desc": "Motor Relay Welded (EMPS)",
+    "pl": "Zespawane styki przekaźnika silnika elektrycznego wspomagania kierownicy."
+  },
+  "C1557": {
+    "desc": "Continuous Overheat Preventive Control Active (EMPS)",
+    "pl": "Aktywna ochrona przed przegrzaniem — ograniczenie wspomagania ze względu na wysoką temperaturę."
+  },
+  "C1571": {
+    "desc": "Vehicle Speed Signal Malfunction (EMPS)",
+    "pl": "Utrata lub niezgodność sygnału prędkości (SPD) do EMPS. Często wywołana chwilowym spadkiem napięcia w zegarach/ABS przy skręcaniu na biegu jałowym."
+  },
+  "C1573": {
+    "desc": "Engine Revolution Test Not Completed (EMPS)",
+    "pl": "Test sygnału obrotów silnika w sterowniku EPS nie został ukończony."
+  },
+  "C1581": {
+    "desc": "Assist Map Not Written (EMPS)",
+    "pl": "Mapa charakterystyki wspomagania nie została zapisana w sterowniku EPS."
+  },
+  "P0100": {
+    "desc": "Mass or Volume Air Flow Circuit Malfunction",
+    "pl": "Błąd obwodu czujnika przepływu powietrza (MAF)."
+  },
+  "P0101": {
+    "desc": "Mass Air Flow Circuit Range/Performance",
+    "pl": "Sygnał MAF poza zakresem — sprawdź nieszczelność układu dolotowego lub filtr powietrza."
+  },
+  "P0102": {
+    "desc": "Mass Air Flow Circuit Low Input",
+    "pl": "Zbyt niskie napięcie z czujnika MAF (możliwy wyciek lub rozłączenie)."
+  },
+  "P0103": {
+    "desc": "Mass Air Flow Circuit High Input",
+    "pl": "Zbyt wysokie napięcie z czujnika MAF."
+  },
+  "P0110": {
+    "desc": "Intake Air Temperature Circuit Malfunction",
+    "pl": "Błąd czujnika temperatury powietrza dolotowego (IAT)."
+  },
+  "P0115": {
+    "desc": "Engine Coolant Temperature Circuit Malfunction",
+    "pl": "Błąd czujnika temperatury płynu chłodzącego (ECT)."
+  },
+  "P0120": {
+    "desc": "Throttle Position Sensor Circuit Malfunction",
+    "pl": "Błąd obwodu czujnika położenia przepustnicy (TPS)."
+  },
+  "P0121": {
+    "desc": "Throttle Position Sensor Range/Performance",
+    "pl": "Sygnał TPS poza dopuszczalnym zakresem."
+  },
+  "P0125": {
+    "desc": "Insufficient Coolant Temp for Closed Loop",
+    "pl": "Zbyt niska temperatura silnika do przejścia w pętlę zamkniętą."
+  },
+  "P0130": {
+    "desc": "O2 Sensor Circuit Malfunction (Bank 1 Sensor 1)",
+    "pl": "Błąd obwodu przedniego czujnika tlenu (lambda) na banku 1."
+  },
+  "P0133": {
+    "desc": "O2 Sensor Circuit Slow Response (Bank 1 Sensor 1)",
+    "pl": "Zbyt wolna odpowiedź czujnika lambda przed katalizatorem."
+  },
+  "P0135": {
+    "desc": "O2 Sensor Heater Circuit Malfunction (Bank 1 Sensor 1)",
+    "pl": "Błąd grzałki czujnika lambda (przedniego)."
+  },
+  "P0136": {
+    "desc": "O2 Sensor Circuit Malfunction (Bank 1 Sensor 2)",
+    "pl": "Błąd tylnego czujnika lambda (za katalizatorem)."
+  },
+  "P0141": {
+    "desc": "O2 Sensor Heater Circuit (Bank 1 Sensor 2)",
+    "pl": "Błąd grzałki tylnego czujnika lambda."
+  },
+  "P0171": {
+    "desc": "System Too Lean (Bank 1)",
+    "pl": "KRYTYCZNE: zbyt ubogi skład mieszanki (korekty paliwa STFT/LTFT > +25%). Możliwy zasys powietrza za MAF, niskie ciśnienie paliwa, zapchane wtryskiwacze lub uszkodzony MAF."
+  },
+  "P0172": {
+    "desc": "System Too Rich (Bank 1)",
+    "pl": "Zbyt bogata mieszanka (bank 1)."
+  },
+  "P0300": {
+    "desc": "Random/Multiple Cylinder Misfire Detected",
+    "pl": "Wykryto przypadkowe/wielocylindrowe przerwy zapłonu."
+  },
+  "P0301": {
+    "desc": "Cylinder 1 Misfire Detected",
+    "pl": "Przerwa zapłonu w cylindrze 1."
+  },
+  "P0302": {
+    "desc": "Cylinder 2 Misfire Detected",
+    "pl": "Przerwa zapłonu w cylindrze 2."
+  },
+  "P0303": {
+    "desc": "Cylinder 3 Misfire Detected",
+    "pl": "Przerwa zapłonu w cylindrze 3."
+  },
+  "P0304": {
+    "desc": "Cylinder 4 Misfire Detected",
+    "pl": "Przerwa zapłonu w cylindrze 4."
+  },
+  "P0325": {
+    "desc": "Knock Sensor 1 Circuit Malfunction (Bank 1)",
+    "pl": "Błąd obwodu czujnika spalania stukowego — ECU wchodzi w tryb bezpieczny, cofając kąt wyprzedzenia zapłonu."
+  },
+  "P0327": {
+    "desc": "Knock Sensor 1 Circuit Low Input",
+    "pl": "Zbyt niski sygnał czujnika spalania stukowego."
+  },
+  "P0328": {
+    "desc": "Knock Sensor 1 Circuit High Input",
+    "pl": "Zbyt wysoki sygnał czujnika spalania stukowego."
+  },
+  "P0335": {
+    "desc": "Crankshaft Position Sensor A Circuit Malfunction",
+    "pl": "Błąd czujnika położenia wału korbowego."
+  },
+  "P0340": {
+    "desc": "Camshaft Position Sensor Circuit Malfunction",
+    "pl": "Błąd czujnika położenia wałka rozrządu (VVT)."
+  },
+  "P0420": {
+    "desc": "Catalyst System Efficiency Below Threshold (Bank 1)",
+    "pl": "Niska skuteczność katalizatora (bank 1). Sprawdź katalizator lub tylny czujnik lambda."
+  },
+  "P0500": {
+    "desc": "Vehicle Speed Sensor Malfunction",
+    "pl": "Błąd obwodu czujnika prędkości pojazdu (VSS)."
+  },
+  "P0505": {
+    "desc": "Idle Air Control System Malfunction",
+    "pl": "Błąd zaworu sterowania obrotami biegu jałowego (IACV)."
+  },
+  "P0560": {
+    "desc": "System Voltage Malfunction",
+    "pl": "Nieprawidłowe napięcie instalacji elektrycznej pojazdu."
+  },
+  "P0562": {
+    "desc": "System Voltage Low",
+    "pl": "Niskie napięcie systemowe (< 11,5 V) — powiązane z zapadaniem napięcia EMPS."
+  },
+  "P0563": {
+    "desc": "System Voltage High",
+    "pl": "Zbyt wysokie napięcie systemowe (> 16 V)."
+  },
+  "P1346": {
+    "desc": "VVT Sensor / Camshaft Position Range/Performance",
+    "pl": "Czasowanie VVT poza specyfikacją."
+  },
+  "P1349": {
+    "desc": "VVT System Malfunction",
+    "pl": "Błąd siłownika VVT-i (olej / zawór OCV)."
+  },
+  "U0100": {
+    "desc": "Lost Communication With ECM/PCM (CAN, Engine)",
+    "pl": "Utracono komunikację CAN ze sterownikiem silnika (EFI)."
+  },
+  "U0121": {
+    "desc": "Lost Communication With ABS/VSC Control Module (CAN)",
+    "pl": "Utracono komunikację CAN ze sterownikiem ABS/VSC."
+  },
+  "U0126": {
+    "desc": "Lost Communication With Steering Angle Sensor Module (CAN)",
+    "pl": "Utracono komunikację CAN z czujnikiem kąta skrętu kierownicy."
+  },
+  "U0155": {
+    "desc": "Lost Communication With Instrument Panel Cluster (CAN)",
+    "pl": "Utracono komunikację CAN z zestawem wskaźników (licznikiem)."
+  },
+  "U023A": {
+    "desc": "Lost Communication With Steering Column Module (CAN)",
+    "pl": "Utracono komunikację CAN z modułem kolumny kierownicy (SCM)."
+  },
+  "U0243": {
+    "desc": "Lost Communication With Four-Wheel Drive Control Module (CAN)",
+    "pl": "Utracono komunikację CAN ze sterownikiem napędu na cztery koła (IPA)."
+  },
+  "U0293": {
+    "desc": "Lost Communication With Transmission Range Module (CAN)",
+    "pl": "Utracono komunikację CAN z modułem zakresu przekładni (TRM)."
+  },
+  "U0294": {
+    "desc": "Lost Communication With Electric Hybrid Vehicle Module (CAN)",
+    "pl": "Utracono komunikację CAN z modułem hybrydowym (EHV)."
+  },
+  "U0416": {
+    "desc": "Lost Communication With VSC Control Module (CAN)",
+    "pl": "Utracono komunikację CAN ze sterownikiem VSC."
+  },
+  "U1103": {
+    "desc": "Lost Communication With IDS Module (CAN)",
+    "pl": "Utracono komunikację CAN z modułem IDS."
+  }
+}
