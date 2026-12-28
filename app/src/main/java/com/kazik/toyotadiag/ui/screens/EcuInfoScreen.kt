@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -130,7 +129,7 @@ private fun ModuleDetailView(
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(ArrowBack, contentDescription = "Wstecz") }
+            IconButton(onClick = onBack) { Icon(Icons.Filled.KeyboardArrowLeft, contentDescription = "Wstecz") }
             Column {
                 Text(ecu.displayName, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                 Text("Adres: %03X".format(ecu.txId), color = TextSecondary, style = MaterialTheme.typography.bodySmall)
