@@ -50,22 +50,16 @@ jobs:
       - name: Build release APK (signed)
         run: ./gradlew assembleRelease -PappVersionCode=${{ steps.ver.outputs.code }} -PappVersionName=${{ steps.ver.outputs.name }} --stacktrace
 
-      - name: Upload debug APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: kazik-toyota-diag-debug
-          path: app/build/outputs/apk/debug/*.apk
-
-      - name: Upload release APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: kazik-toyota-diag-release
-          path: app/build/outputs/apk/release/*.apk
-
-      - name: Rename release APK for the GitHub Release asset
+      # NOTE: the signed release APK is published only to the GitHub Release below.
+      # It is intentionally NOT uploaded via actions/upload-artifact, because each APK
+      # now embeds the 344 MB factory catalog (~100 MB per APK) and the Actions artifact
+      # storage quota fills up after only a few builds. Release assets do not count
+      # against that quota and are what the in-app updater downloads anyway.
+      - name: Rename APKs for the GitHub Release assets
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/release/*.apk "dist/kazik-toyota-diag-v${{ steps.ver.outputs.name }}.apk"
+          cp app/build/outputs/apk/debug/*.apk "dist/kazik-toyota-diag-v${{ steps.ver.outputs.name }}-debug.apk"
 
       - name: Publish GitHub Release (feeds the in-app updater)
         uses: softprops/action-gh-release@v2
