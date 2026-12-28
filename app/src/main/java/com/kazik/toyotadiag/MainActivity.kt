@@ -225,7 +225,7 @@ private fun MainScaffold(vm: MainViewModel, onDisconnected: () -> Unit) {
                     composable(Destination.ADAPT.route) { AdaptationsScreen(vm) }
                     composable(Destination.CODING.route) { CodingScreen(vm) }
                     composable(Destination.TESTS.route) { ActiveTestsScreen(vm) }
-                    composable(Destination.ECU_INFO.route) { EcuInfoScreen(vm) }
+                    composable(Destination.ECU_INFO.route) { EcuInfoScreen(vm) { dest -> navigateTo(dest) } }
                     composable(Destination.SERVICE.route) { ServiceScreen(vm) }
                     composable(Destination.SETTINGS.route) { SettingsScreen(vm) }
                     composable(Destination.ABOUT.route) { AboutScreen() }

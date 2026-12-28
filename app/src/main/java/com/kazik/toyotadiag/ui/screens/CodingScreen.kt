@@ -21,11 +21,12 @@ import com.kazik.toyotadiag.viewmodel.MainViewModel
 @Composable
 fun CodingScreen(vm: MainViewModel) {
     val foundModules by vm.foundModules.collectAsState()
+    val selectedModule by vm.selectedModule.collectAsState()
     val result by vm.codingResult.collectAsState()
     val busy by vm.codingBusy.collectAsState()
 
     var ecuExpanded by remember { mutableStateOf(false) }
-    var ecu by remember { mutableStateOf(ToyotaEcu.ENGINE) }
+    var ecu by remember { mutableStateOf(selectedModule ?: ToyotaEcu.ENGINE) }
     var didHex by remember { mutableStateOf("") }
     var valueHex by remember { mutableStateOf("") }
 
