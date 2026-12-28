@@ -1,5 +1,7 @@
 package com.kazik.toyotadiag.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,6 +30,9 @@ fun SettingsScreen(vm: MainViewModel) {
     val searchResults by vm.vehicleSearchResults.collectAsState()
     val selectedVehicle by vm.selectedVehicle.collectAsState()
     var query by remember { mutableStateOf("") }
+    val catalogPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { vm.importCatalog(it) }
+    }
 
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
 
@@ -69,6 +74,16 @@ fun SettingsScreen(vm: MainViewModel) {
                     } else {
                         Text("Katalog jeszcze się przygotowuje, spróbuj ponownie za chwilę.", color = TextSecondary)
                     }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Możesz wskazać własny plik catalog.sqlite (np. nowszy), który zastąpi wbudowany.",
+                        color = TextSecondary, style = MaterialTheme.typography.bodySmall,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(
+                        onClick = { catalogPicker.launch(arrayOf("*/*")) },
+                        enabled = !catalogExtracting,
+                    ) { Text("Wybierz plik catalog.sqlite") }
                 }
             }
             Spacer(Modifier.height(12.dp))

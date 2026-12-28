@@ -2,6 +2,7 @@ package com.kazik.toyotadiag.catalog
 
 import android.content.Context
 import android.database.Cursor
+import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -67,6 +68,35 @@ class CatalogRepository(context: Context) {
                 tmp.renameTo(catalogFile)
             }
             reload()
+        } finally {
+            _extracting.value = false
+        }
+    }
+
+    /**
+     * Replaces the active catalog with a user-picked catalog.sqlite file (SAF content Uri).
+     * Lets the user point the app at a newer or alternative factory catalog from device
+     * storage; the embedded one stays as the default. Returns true on success.
+     */
+    suspend fun importFrom(uri: Uri): Boolean = withContext(Dispatchers.IO) {
+        _extracting.value = true
+        try {
+            catalogFile.parentFile?.mkdirs()
+            val tmp = File(catalogFile.parentFile, "catalog.sqlite.import")
+            val ok = runCatching {
+                appContext.contentResolver.openInputStream(uri)?.use { input ->
+                    tmp.outputStream().use { output -> input.copyTo(output, 1 shl 20) }
+                } ?: error("Nie można otworzyć wybranego pliku")
+                // Minimal sanity check: a real SQLite file starts with "SQLite format 3\u0000".
+                val header = ByteArray(16)
+                tmp.inputStream().use { it.read(header) }
+                require(String(header, 0, 15) == "SQLite format 3") { "To nie jest plik SQLite" }
+                if (catalogFile.exists()) catalogFile.delete()
+                tmp.renameTo(catalogFile)
+            }.isSuccess
+            if (!ok) tmp.delete()
+            if (ok) reload()
+            ok
         } finally {
             _extracting.value = false
         }

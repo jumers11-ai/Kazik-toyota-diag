@@ -59,6 +59,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val catalogState get() = catalog.state
     val catalogExtracting get() = catalog.extracting
 
+    /** Import a user-picked catalog.sqlite (from Settings). Reloads adaptations on success. */
+    fun importCatalog(uri: android.net.Uri) {
+        viewModelScope.launch {
+            val ok = catalog.importFrom(uri)
+            _statusMessage.value = if (ok) "Wczytano wybrany plik catalog.sqlite." else "Nie udało się wczytać pliku (czy to catalog.sqlite?)."
+            if (ok) _selectedVehicle.value?.let { loadAdaptations(it) }
+        }
+    }
+
     private val _vin = MutableStateFlow<String?>(prefs.selectedVehicleVin)
     val vin: StateFlow<String?> = _vin.asStateFlow()
 
