@@ -2,6 +2,8 @@ package com.kazik.toyotadiag.repository
 
 import android.bluetooth.BluetoothDevice
 import android.content.Context
+import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbManager
 import com.kazik.toyotadiag.catalog.CatalogRepository
 import com.kazik.toyotadiag.data.AppDatabase
 import com.kazik.toyotadiag.data.entity.DtcLogEntity
@@ -10,6 +12,7 @@ import com.kazik.toyotadiag.elm.Elm327Manager
 import com.kazik.toyotadiag.elm.ElmResult
 import com.kazik.toyotadiag.elm.ObdProtocol
 import com.kazik.toyotadiag.elm.SimulatedTransport
+import com.kazik.toyotadiag.elm.UsbSerialTransport
 import com.kazik.toyotadiag.elm.WifiTransport
 import com.kazik.toyotadiag.kwp.Kwp2000Client
 import com.kazik.toyotadiag.obd.ActuatorStatus
@@ -82,6 +85,16 @@ class DiagnosticRepository(
 
     fun connectWifi(host: String, port: Int, protocol: ObdProtocol = ObdProtocol.AUTO) =
         connectWith(WifiTransport(host, port), protocol, simulated = false)
+
+    /**
+     * Connects to a "Mini VCI" / generic USB-OBD adapter over Android's USB Host API.
+     * Requires [UsbManager.hasPermission] to already be granted for [device] (the caller
+     * is expected to have gone through [UsbManager.requestPermission] first).
+     */
+    fun connectUsb(device: UsbDevice, protocol: ObdProtocol = ObdProtocol.AUTO) {
+        val usbManager = context.getSystemService(Context.USB_SERVICE) as UsbManager
+        connectWith(UsbSerialTransport(usbManager, device), protocol, simulated = false)
+    }
 
     private fun connectWith(
         transport: com.kazik.toyotadiag.elm.Elm327Transport,

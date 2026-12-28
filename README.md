@@ -10,7 +10,8 @@ wymyślone.
 
 ## Funkcje
 
-- **Połączenie**: Bluetooth (klasyczny SPP), Wi-Fi (TCP) oraz **tryb symulacji** — w pełni
+- **Połączenie**: Bluetooth (klasyczny SPP), Wi-Fi (TCP), **USB — "Mini VCI" / generyczne
+  adaptery OBD** (kabel OTG, chipy FTDI lub CH340) oraz **tryb symulacji** — w pełni
   programowy wirtualny sterownik Toyoty do testowania każdego ekranu bez adaptera i auta.
 - **Pulpit live data**: obroty, prędkość, temperatura płynu, napięcie akumulatora, korekty
   paliwa STFT/LTFT, MAF, kąt wyprzedzenia zapłonu, stan pompy paliwa / sprzęgła klimy / VSV
@@ -66,6 +67,24 @@ W ekranie połączenia wybierz zakładkę **Simulation** — od razu dostajesz d
 wirtualny silnik Toyoty: obroty jałowe z lekkim driftem, temperatury, napięcie 14,x V,
 2 przykładowe kody błędów (`P0171`, `P0420`, `C1551`), oraz zapisywalne DID-y adaptacji.
 Świetne do nauki interfejsu i testów regresji bez auta.
+
+## Mini VCI / adapter USB
+
+Zakładka **Mini VCI (USB)** na ekranie połączenia obsługuje popularne adaptery OBD
+podłączane kablem **OTG** (USB-C/micro-USB → USB-A), w tym wiele urządzeń sprzedawanych
+jako "Mini VCI". Aplikacja otwiera wbudowany w taki adapter układ USB-UART (**FTDI**,
+VID `0403`, lub **CH340**, VID `1A86` — to te dwa chipy występują w zdecydowanej
+większości tego typu dongli) jako zwykły port szeregowy i prowadzi po nim standardową
+rozmowę AT/ELM327 — dokładnie tak samo, jak przez Bluetooth czy Wi-Fi.
+
+**Ważne zastrzeżenie uczciwości**: oryginalny Xhorse Mini VCI w połączeniu z fabrycznym
+Techstream/GTS rozmawia binarnym protokołem **SAE J2534 ("PassThru")**, zamkniętym
+w sterowniku `MVCI32.dll` dostępnym tylko pod Windows. Ten protokół nigdy nie został
+publicznie udokumentowany i **nie jest** tu odtworzony. Powyższa obsługa USB działa więc
+z adapterami, których firmware odpowiada na komendy ELM327 po porcie szeregowym (czyli
+z ogromną większością klonów "VCI"/USB-OBD sprzedawanych na rynku), ale nie zadziała
+ze 100% oryginalnym urządzeniem Xhorse używającym wyłącznie swojego natywnego
+protokołu J2534.
 
 ## Architektura
 

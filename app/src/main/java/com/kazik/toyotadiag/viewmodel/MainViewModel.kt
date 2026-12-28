@@ -3,6 +3,8 @@ package com.kazik.toyotadiag.viewmodel
 import android.app.Application
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
+import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazik.toyotadiag.ToyotaDiagApp
@@ -10,6 +12,7 @@ import com.kazik.toyotadiag.catalog.CatalogDownloader
 import com.kazik.toyotadiag.catalog.CatalogVehicle
 import com.kazik.toyotadiag.catalog.CustomizationItem
 import com.kazik.toyotadiag.catalog.DownloadProgress
+import com.kazik.toyotadiag.catalog.ToyotaVehicleIndex
 import com.kazik.toyotadiag.elm.ObdProtocol
 import com.kazik.toyotadiag.kwp.CorollaE12ActiveTests
 import com.kazik.toyotadiag.kwp.KwpActiveTest
@@ -25,6 +28,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+
+data class SelectedVehicleProfile(
+    val model: String,
+    val generation: ToyotaVehicleIndex.Generation,
+    val engine: ToyotaVehicleIndex.EngineOption,
+)
 
 data class AdaptationUiState(
     val item: CustomizationItem,
@@ -53,6 +62,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _selectedVehicle = MutableStateFlow<CatalogVehicle?>(null)
     val selectedVehicle: StateFlow<CatalogVehicle?> = _selectedVehicle.asStateFlow()
+
+    /** Manually-picked Model/Generation/Engine, independent of whether the catalog found a DB match. */
+    private val _selectedProfile = MutableStateFlow<SelectedVehicleProfile?>(null)
+    val selectedProfile: StateFlow<SelectedVehicleProfile?> = _selectedProfile.asStateFlow()
 
     private val _adaptations = MutableStateFlow<List<AdaptationUiState>>(emptyList())
     val adaptations: StateFlow<List<AdaptationUiState>> = _adaptations.asStateFlow()
@@ -93,6 +106,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun connectSimulation() {
         prefs.simulationMode = true
         repo.connectSimulation()
+    }
+
+    /** Lists USB devices attached to the phone whose chip (FTDI/CH340) [UsbSerialTransport] supports. */
+    fun attachedUsbDevices(): List<UsbDevice> {
+        val manager = app.getSystemService(android.content.Context.USB_SERVICE) as? UsbManager
+            ?: return emptyList()
+        return manager.deviceList.values.filter { it.vendorId == 0x0403 || it.vendorId == 0x1A86 }
+    }
+
+    fun usbManager(): UsbManager =
+        app.getSystemService(android.content.Context.USB_SERVICE) as UsbManager
+
+    fun connectUsb(device: UsbDevice) {
+        repo.connectUsb(device, protocolFromPrefs())
     }
 
     fun disconnect() {
@@ -137,6 +164,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _selectedVehicle.value = vehicle
         prefs.selectedVehicleType = vehicle.vehicleType
         viewModelScope.launch { loadAdaptations(vehicle) }
+    }
+
+    val vehicleModels: List<String> = ToyotaVehicleIndex.MODELS
+    fun generationsForModel(model: String) = ToyotaVehicleIndex.generationsFor(model)
+
+    /**
+     * Selection by Model → Generation → Engine (what someone actually knows about their
+     * own car), instead of typing a free-text search string. Sets the suggested OBD
+     * protocol for that chassis right away, then tries to match it to a real row in
+     * `catalog.sqlite` (if downloaded) so ECU/adaptation lookups keep working; if no
+     * catalog row matches yet (or the catalog isn't downloaded), the manual profile alone
+     * still drives the protocol used to connect.
+     */
+    fun selectVehicleByModelYearEngine(
+        model: String,
+        generation: ToyotaVehicleIndex.Generation,
+        engine: ToyotaVehicleIndex.EngineOption,
+    ) {
+        _selectedProfile.value = SelectedVehicleProfile(model, generation, engine)
+        prefs.protocolOverride = generation.protocol.atCode
+        viewModelScope.launch {
+            val matches = catalog.searchVehicles(model)
+            val best = matches.firstOrNull { it.name.contains(generation.generationName.substringBefore(" "), ignoreCase = true) }
+                ?: matches.firstOrNull()
+            if (best != null) {
+                selectVehicle(best)
+            } else {
+                _statusMessage.value =
+                    "Model ustawiony: $model ${generation.generationName}, ${engine.displayText}. " +
+                        "Pobierz katalog fabryczny, aby zobaczyć adaptacje/kalibracje dla tego auta."
+            }
+        }
     }
 
     private suspend fun loadAdaptations(vehicle: CatalogVehicle) {

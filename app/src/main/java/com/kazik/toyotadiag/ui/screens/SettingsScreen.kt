@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazik.toyotadiag.BuildConfig
 import com.kazik.toyotadiag.catalog.DownloadProgress
+import com.kazik.toyotadiag.catalog.ToyotaVehicleIndex
 import com.kazik.toyotadiag.elm.ObdProtocol
 import com.kazik.toyotadiag.ui.components.SectionHeader
 import com.kazik.toyotadiag.ui.theme.*
@@ -59,10 +60,12 @@ fun SettingsScreen(vm: MainViewModel) {
 
         item {
             SectionHeader("Vehicle")
+            VehiclePickerCard(vm)
+            Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it; vm.searchVehicles(it) },
-                label = { Text("Search model (e.g. Corolla, Yaris, RAV4)") },
+                label = { Text("Or search the factory catalog by name") },
                 modifier = Modifier.fillMaxWidth()
             )
             selectedVehicle?.let { Text("Selected: ${it.name}", color = AccentCyan, modifier = Modifier.padding(top = 8.dp)) }
@@ -138,6 +141,105 @@ fun SettingsScreen(vm: MainViewModel) {
             TextButton(onClick = {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/${BuildConfig.GITHUB_REPO}")))
             }) { Text("View source on GitHub") }
+        }
+    }
+}
+
+/**
+ * Cascading Model → Generation (rok/platforma) → Silnik picker, backed by
+ * [ToyotaVehicleIndex] — real Toyota chassis/engine data, not free text. Setting the
+ * engine immediately sets the correct OBD protocol (K-Line vs CAN) for that chassis and
+ * tries to resolve a matching row in the factory catalog.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun VehiclePickerCard(vm: MainViewModel) {
+    val profile by vm.selectedProfile.collectAsState()
+    var model by remember { mutableStateOf(profile?.model ?: "") }
+    var generation by remember { mutableStateOf(profile?.generation) }
+    var engine by remember { mutableStateOf(profile?.engine) }
+
+    var modelExpanded by remember { mutableStateOf(false) }
+    var genExpanded by remember { mutableStateOf(false) }
+    var engineExpanded by remember { mutableStateOf(false) }
+
+    val generations = remember(model) { if (model.isBlank()) emptyList() else vm.generationsForModel(model) }
+
+    Card(colors = CardDefaults.cardColors(containerColor = SurfaceElevated), shape = RoundedCornerShape(14.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                "Wybierz dokładnie swój samochód: model, generację/rocznik i silnik — reszta " +
+                    "(protokół K-Line/CAN, kompatybilne sterowniki) dobierze się automatycznie.",
+                color = TextSecondary,
+                style = MaterialTheme.typography.bodySmall,
+            )
+
+            ExposedDropdownMenuBox(expanded = modelExpanded, onExpandedChange = { modelExpanded = it }) {
+                OutlinedTextField(
+                    value = model,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Model") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = modelExpanded) },
+                    modifier = Modifier.fillMaxWidth().menuAnchor(),
+                )
+                ExposedDropdownMenu(expanded = modelExpanded, onDismissRequest = { modelExpanded = false }) {
+                    vm.vehicleModels.forEach { m ->
+                        DropdownMenuItem(text = { Text(m) }, onClick = {
+                            model = m; generation = null; engine = null; modelExpanded = false
+                        })
+                    }
+                }
+            }
+
+            ExposedDropdownMenuBox(expanded = genExpanded, onExpandedChange = { if (model.isNotBlank()) genExpanded = it }) {
+                OutlinedTextField(
+                    value = generation?.let { "${it.generationName} · ${it.productionSpan}" } ?: "",
+                    onValueChange = {},
+                    readOnly = true,
+                    enabled = model.isNotBlank(),
+                    label = { Text("Generacja / rocznik") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = genExpanded) },
+                    modifier = Modifier.fillMaxWidth().menuAnchor(),
+                )
+                ExposedDropdownMenu(expanded = genExpanded, onDismissRequest = { genExpanded = false }) {
+                    generations.forEach { g ->
+                        DropdownMenuItem(
+                            text = { Text("${g.generationName} · ${g.productionSpan}") },
+                            onClick = { generation = g; engine = null; genExpanded = false },
+                        )
+                    }
+                }
+            }
+
+            ExposedDropdownMenuBox(expanded = engineExpanded, onExpandedChange = { if (generation != null) engineExpanded = it }) {
+                OutlinedTextField(
+                    value = engine?.displayText ?: "",
+                    onValueChange = {},
+                    readOnly = true,
+                    enabled = generation != null,
+                    label = { Text("Silnik") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = engineExpanded) },
+                    modifier = Modifier.fillMaxWidth().menuAnchor(),
+                )
+                ExposedDropdownMenu(expanded = engineExpanded, onDismissRequest = { engineExpanded = false }) {
+                    generation?.engines?.forEach { e ->
+                        DropdownMenuItem(text = { Text(e.displayText) }, onClick = {
+                            engine = e; engineExpanded = false
+                            vm.selectVehicleByModelYearEngine(model, generation!!, e)
+                        })
+                    }
+                }
+            }
+
+            profile?.let {
+                Text(
+                    "Wybrano: ${it.model} ${it.generation.generationName} · ${it.engine.displayText} · " +
+                        "protokół ${it.generation.protocol.label}",
+                    color = AccentCyan,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
     }
 }
