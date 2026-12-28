@@ -9,10 +9,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.kazik.toyotadiag.ui.components.WarningBanner
-import com.kazik.toyotadiag.ui.theme.SurfaceElevated
-import com.kazik.toyotadiag.ui.theme.TextSecondary
 import com.kazik.toyotadiag.uds.ToyotaEcu
+import com.kazik.toyotadiag.ui.components.*
+import com.kazik.toyotadiag.ui.theme.*
 import com.kazik.toyotadiag.viewmodel.MainViewModel
 
 private data class ServiceFunction(
@@ -23,11 +22,8 @@ private data class ServiceFunction(
 )
 
 /**
- * Routine IDs here follow Toyota's common UDS RoutineControl convention (0x02xx = reset,
- * 0x03xx = relearn/calibration), the same families Techstream uses for these jobs. Exact
- * IDs are vehicle/model-year specific — the factory catalog (once downloaded) is the
- * authoritative source per vehicle; these are sensible, widely-applicable defaults and
- * the app reports plainly whether the ECU acknowledged the routine.
+ * UNCONFIRMED: these routine IDs are placeholders, not taken from the factory catalog or
+ * Toyota documentation. The UI says so and asks before sending any of them.
  */
 private val SERVICE_FUNCTIONS = listOf(
     ServiceFunction("Reset licznika wymiany oleju", "Zeruje przypomnienie o terminie wymiany oleju", ToyotaEcu.ENGINE, 0x0201),
@@ -40,25 +36,39 @@ private val SERVICE_FUNCTIONS = listOf(
 
 @Composable
 fun ServiceScreen(vm: MainViewModel) {
-    val status by vm.statusMessage.collectAsState()
+    var pending by remember { mutableStateOf<ServiceFunction?>(null) }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        WarningBanner("Te procedury zapisują dane do sterownika. Uruchamiaj je tylko w zaparkowanym samochodzie, przy włączonym zapłonie.")
+        WarningBanner("Numery procedur są orientacyjne i nie zostały potwierdzone dla Twojego auta. Sprawdź je w dokumentacji serwisowej, zanim uruchomisz cokolwiek w prawdziwym samochodzie.")
         Spacer(Modifier.height(12.dp))
-        status?.let { Text(it, color = TextSecondary, modifier = Modifier.padding(bottom = 8.dp)) }
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(SERVICE_FUNCTIONS) { fn ->
-                Card(colors = CardDefaults.cardColors(containerColor = SurfaceElevated), shape = RoundedCornerShape(14.dp)) {
+                AppCard {
                     Column(Modifier.padding(14.dp)) {
                         Text(fn.title, fontWeight = FontWeight.Bold)
                         Text(fn.description, color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
                         Text("${fn.ecu.displayName} · procedura 0x%04X".format(fn.routineId), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
                         Spacer(Modifier.height(8.dp))
-                        Button(onClick = { vm.runRoutine(fn.ecu, fn.routineId, true) }) { Text("Uruchom") }
+                        Button(onClick = { pending = fn }) { Text("Uruchom") }
                     }
                 }
             }
         }
+    }
+
+    pending?.let { fn ->
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text(fn.title) },
+            text = {
+                Text(
+                    "Aplikacja wyśle procedurę 0x%04X do modułu: %s. Numer nie jest potwierdzony dla tego auta i może uruchomić inną funkcję. Auto musi stać, z włączonym zapłonem."
+                        .format(fn.routineId, fn.ecu.displayName),
+                )
+            },
+            confirmButton = { TextButton(onClick = { vm.runRoutine(fn.ecu, fn.routineId, true); pending = null }) { Text("Uruchom", color = StatusError) } },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text("Anuluj") } },
+        )
     }
 }

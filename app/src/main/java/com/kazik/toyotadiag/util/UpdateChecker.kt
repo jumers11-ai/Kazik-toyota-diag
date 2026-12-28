@@ -50,7 +50,7 @@ object UpdateChecker {
                 for (i in 0 until assets.length()) {
                     val a = assets.getJSONObject(i)
                     val name = a.optString("name")
-                    if (name.endsWith(".apk")) {
+                    if (name.endsWith(".apk") && !name.contains("debug")) {
                         apkUrl = a.optString("browser_download_url")
                         break
                     }
@@ -85,7 +85,7 @@ object UpdateChecker {
         val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val request = DownloadManager.Request(Uri.parse(release.apkUrl))
             .setTitle("Kazik Toyota Diag ${release.version}")
-            .setDescription("Downloading update…")
+            .setDescription("Pobieranie aktualizacji…")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalFilesDir(
                 context, Environment.DIRECTORY_DOWNLOADS, "kazik-toyota-diag-${release.version}.apk"

@@ -7,8 +7,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.kazik.toyotadiag.ui.theme.*
 import com.kazik.toyotadiag.uds.ToyotaEcu
+import com.kazik.toyotadiag.ui.components.*
+import com.kazik.toyotadiag.ui.theme.*
 import com.kazik.toyotadiag.viewmodel.MainViewModel
 
 /**
@@ -83,7 +84,7 @@ fun CodingScreen(vm: MainViewModel) {
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
 
         result?.let {
-            Card(colors = CardDefaults.cardColors(containerColor = SurfaceElevated), shape = RoundedCornerShape(14.dp)) {
+            AppCard {
                 Column(Modifier.padding(14.dp)) {
                     Text("Wynik", fontWeight = FontWeight.Bold, color = TextPrimary, style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(4.dp))

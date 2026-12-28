@@ -17,22 +17,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import com.kazik.toyotadiag.obd.ObdPid
-import com.kazik.toyotadiag.repository.ConnectionState
-import com.kazik.toyotadiag.ui.components.MetricCard
-import com.kazik.toyotadiag.ui.components.SectionHeader
-import com.kazik.toyotadiag.ui.theme.*
 import com.kazik.toyotadiag.uds.EpsDidReference
 import com.kazik.toyotadiag.uds.ToyotaEcu
+import com.kazik.toyotadiag.ui.components.*
+import com.kazik.toyotadiag.ui.theme.*
 import com.kazik.toyotadiag.viewmodel.MainViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(vm: MainViewModel) {
     val liveData by vm.liveData.collectAsState()
-    val connection by vm.connectionState.collectAsState()
-    val simulated = (connection as? ConnectionState.Connected)?.simulated == true
     val foundModules by vm.foundModules.collectAsState()
-    val scanning by vm.scanningModules.collectAsState()
     val selectedModule by vm.selectedModule.collectAsState()
     val selectedPids by vm.selectedPids.collectAsState()
     val isLogging by vm.isLogging.collectAsState()
@@ -45,80 +40,33 @@ fun DashboardScreen(vm: MainViewModel) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        if (simulated) {
-            Surface(color = AccentCyan.copy(alpha = 0.15f)) {
-                Text(
-                    "Tryb symulacji — wartości są syntetyczne",
-                    color = AccentCyan,
-                    modifier = Modifier.fillMaxWidth().padding(8.dp),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-        }
-
-        // ───────────────────────── Skanowanie dostępnych modułów (sterowników) ─────────────────────────
-        SectionHeader("Moduły (sterowniki)")
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Button(onClick = { vm.scanModules() }, enabled = !scanning) {
-                Icon(Icons.Filled.Search, null)
-                Spacer(Modifier.width(6.dp))
-                Text(if (scanning) "Skanowanie…" else "Skanuj moduły")
-            }
-            if (scanning) LinearProgressIndicator(Modifier.weight(1f).align(Alignment.CenterVertically))
-        }
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            FilterChip(
-                selected = selectedModule == null,
-                onClick = { vm.selectModule(null) },
-                label = { Text("Silnik (OBD)") },
-            )
-            foundModules.forEach { ecu ->
-                FilterChip(
-                    selected = selectedModule == ecu,
-                    onClick = { vm.selectModule(ecu) },
-                    label = { Text(ecu.displayName) },
-                )
-            }
-            if (foundModules.isEmpty() && !scanning) {
-                Text(
-                    "Brak zeskanowanych modułów — dotknij \"Skanuj moduły\"",
-                    color = TextSecondary,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.align(Alignment.CenterVertically),
-                )
+            FilterChip(selected = selectedModule == null, onClick = { vm.selectModule(null, poll = true) }, label = { Text("Silnik (OBD)") })
+            foundModules.filter { it != ToyotaEcu.ENGINE }.forEach { ecu ->
+                FilterChip(selected = selectedModule == ecu, onClick = { vm.selectModule(ecu) }, label = { Text(ecu.displayName) })
             }
         }
 
         if (selectedModule != null && selectedModule != ToyotaEcu.EPS_EMPS) {
-            Text(
-                "Moduł ${selectedModule!!.displayName} odpowiada na magistrali. Dekodowane dane na żywo " +
-                    "(formuły z fabrycznego Data List) są dziś dostępne tylko dla silnika (OBD) — kody " +
-                    "błędów i adaptacje dla tego sterownika znajdziesz w zakładkach \"Kody błędów\" i \"Adaptacje\".",
-                color = TextSecondary,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            )
+            EmptyState("Dla tego modułu aplikacja nie zna jeszcze definicji parametrów. Dane na żywo działają dla silnika.")
         }
 
         if (selectedModule == ToyotaEcu.EPS_EMPS) {
             EpsReferencePanel(vm)
         }
 
-        // ───────────────────────── Wybór parametrów + log CSV ─────────────────────────
+        if (selectedModule == null) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             OutlinedButton(onClick = { showPidPicker = true }, enabled = selectedModule == null) {
                 Icon(Icons.Filled.Checklist, null)
                 Spacer(Modifier.width(6.dp))
-                Text("Wybierz parametry")
+                Text("Parametry")
             }
             Button(
                 onClick = { if (isLogging) vm.stopCsvLogging() else vm.startCsvLogging() },
@@ -129,7 +77,7 @@ fun DashboardScreen(vm: MainViewModel) {
             ) {
                 Icon(if (isLogging) Icons.Filled.Stop else Icons.Filled.FiberManualRecord, null)
                 Spacer(Modifier.width(6.dp))
-                Text(if (isLogging) "Zatrzymaj log CSV" else "Zapisuj do CSV")
+                Text(if (isLogging) "Zatrzymaj" else "Nagraj CSV")
             }
         }
         lastCsv?.let {
@@ -137,14 +85,13 @@ fun DashboardScreen(vm: MainViewModel) {
                 "Ostatni log zapisany: ${it.name}",
                 color = StatusOk,
                 style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
             )
         }
 
-        SectionHeader("Dane na żywo")
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(12.dp),
+            contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.weight(1f)
@@ -158,12 +105,13 @@ fun DashboardScreen(vm: MainViewModel) {
                     unit = def?.unit ?: "",
                     modifier = Modifier.fillMaxWidth(),
                     accent = when (pid) {
-                        0x0C -> ToyotaRed
+                        0x0C -> ToyotaRedBright
                         0x05 -> AccentAmber
-                        else -> AccentCyan
+                        else -> TextPrimary
                     }
                 )
             }
+        }
         }
     }
 
@@ -197,7 +145,7 @@ private fun EpsReferencePanel(vm: MainViewModel) {
     val values by vm.epsDidValues.collectAsState()
     val reading by vm.epsReading.collectAsState()
     Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceElevated),
         shape = RoundedCornerShape(14.dp),
     ) {

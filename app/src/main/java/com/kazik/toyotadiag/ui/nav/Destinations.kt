@@ -4,25 +4,30 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.graphics.vector.ImageVector
 
-/**
- * One entry per item in the left-hand navigation drawer. Several entries intentionally
- * share the same underlying screen (e.g. DTC_READ/DTC_CLEAR both open [DtcScreen]) because
- * the drawer in the reference design lists them as separate actions even though one
- * screen already does both.
- */
-enum class Destination(val route: String, val label: String, val icon: ImageVector) {
-    HOME("home", "Diagnostyka", Icons.Filled.Speed),
-    DTC_READ("dtc_read", "Odczyt błędów", Icons.Filled.ReportProblem),
-    DTC_CLEAR("dtc_clear", "Kasowanie błędów", Icons.Filled.DeleteSweep),
-    LIVE("live", "Parametry na żywo", Icons.Filled.ShowChart),
-    ADAPT("adapt", "Adaptacje", Icons.Filled.Tune),
-    CODING("coding", "Kodowanie", Icons.Filled.Code),
-    TESTS("tests", "Testy elementów", Icons.Filled.PlayCircle),
-    ECU_INFO("ecu_info", "Informacje o ECU", Icons.Filled.Memory),
-    SERVICE("service", "Dane serwisowe", Icons.Filled.Build),
-    SETTINGS("settings", "Ustawienia", Icons.Filled.Settings),
-    ABOUT("about", "O programie", Icons.Filled.Info),
+/** Section headings used to group the drawer. */
+enum class NavGroup(val label: String) {
+    DIAGNOSTICS("Diagnostyka"),
+    MODULE("Praca ze sterownikiem"),
+    APP("Aplikacja"),
 }
 
-const val ROUTE_CONNECT = "connect"
-const val ROUTE_MAIN = "main"
+/** One entry per screen. [inBottomBar] marks the four most used ones. */
+enum class Destination(
+    val route: String,
+    val label: String,
+    val shortLabel: String,
+    val icon: ImageVector,
+    val group: NavGroup,
+    val inBottomBar: Boolean = false,
+) {
+    HOME("home", "Pulpit", "Pulpit", Icons.Filled.Home, NavGroup.DIAGNOSTICS, true),
+    ECU_INFO("ecu_info", "Moduły", "Moduły", Icons.Filled.Memory, NavGroup.DIAGNOSTICS, true),
+    DTC_READ("dtc_read", "Kody błędów", "Błędy", Icons.Filled.ReportProblem, NavGroup.DIAGNOSTICS, true),
+    LIVE("live", "Parametry na żywo", "Na żywo", Icons.Filled.Speed, NavGroup.DIAGNOSTICS, true),
+    ADAPT("adapt", "Adaptacje", "Adaptacje", Icons.Filled.Tune, NavGroup.MODULE),
+    CODING("coding", "Kodowanie", "Kodowanie", Icons.Filled.Code, NavGroup.MODULE),
+    TESTS("tests", "Testy elementów", "Testy", Icons.Filled.PlayCircle, NavGroup.MODULE),
+    SERVICE("service", "Funkcje serwisowe", "Serwis", Icons.Filled.Build, NavGroup.MODULE),
+    SETTINGS("settings", "Ustawienia", "Ustawienia", Icons.Filled.Settings, NavGroup.APP),
+    ABOUT("about", "O programie", "O programie", Icons.Filled.Info, NavGroup.APP),
+}

@@ -9,10 +9,7 @@ import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Build
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -21,175 +18,98 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.dp
 import com.kazik.toyotadiag.repository.ConnectionState
-import com.kazik.toyotadiag.ui.components.MetricCard
-import com.kazik.toyotadiag.ui.components.SectionHeader
+import com.kazik.toyotadiag.R
+import com.kazik.toyotadiag.ui.components.*
 import com.kazik.toyotadiag.ui.theme.*
 import com.kazik.toyotadiag.viewmodel.MainViewModel
 
+private enum class Method(val label: String, val icon: ImageVector) {
+    BLUETOOTH("Bluetooth", Icons.Filled.Bluetooth),
+    WIFI("Wi-Fi", Icons.Filled.Wifi),
+    USB("Mini VCI", Icons.Filled.Usb),
+    DEMO("Symulacja", Icons.Filled.SmartToy),
+}
+
+/** Step 1: the car. Step 2: how to reach it. */
 @Composable
-fun ConnectScreen(vm: MainViewModel, onConnected: () -> Unit) {
+fun ConnectScreen(vm: MainViewModel) {
     val state by vm.connectionState.collectAsState()
-    var tab by remember { mutableStateOf(0) }
-    var moduleStepDone by remember { mutableStateOf(false) }
-    val devices = remember { vm.pairedBluetoothDevices() }
+    var method by rememberSaveable { mutableStateOf(Method.BLUETOOTH) }
 
-    // Once the transport is up, require a pass through the module-scan step (below)
-    // before entering the app — this is where "which sterownik do I want to talk to"
-    // gets decided, as requested, rather than deep inside the Dashboard tab.
-    if (state is ConnectionState.Connected && moduleStepDone) {
-        LaunchedEffect(Unit) { onConnected() }
-        return
-    }
-
-    if (state is ConnectionState.Connected && !moduleStepDone) {
-        ModuleSelectStep(vm = vm, onContinue = { moduleStepDone = true })
-        return
-    }
-
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
-        Spacer(Modifier.height(48.dp))
-        Text("Kazik Toyota Diag", style = MaterialTheme.typography.headlineSmall, color = ToyotaRed, fontWeight = FontWeight.Bold)
-        Text("ELM327 · OBD-II · UDS · KWP2000", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.height(20.dp))
-
-        SectionHeader("Pojazd")
+    // Plain scrolling Column: nothing inside may be a LazyColumn, nesting one here crashes.
+    Column(
+        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)))
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Text("Kazik Toyota Diag", style = MaterialTheme.typography.headlineSmall)
+                Text("Wybierz auto i sposób połączenia", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        SectionHeader("1. Pojazd")
         VehiclePickerCard(vm)
-        Spacer(Modifier.height(20.dp))
 
-        SectionHeader("Połączenie")
-        TabRow(
-            selectedTabIndex = tab,
-            containerColor = SurfaceDark,
-            contentColor = ToyotaRed
-        ) {
-            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Bluetooth") })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Wi-Fi") })
-            Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("Mini VCI (USB)") })
-            Tab(selected = tab == 3, onClick = { tab = 3 }, text = { Text("Symulacja") })
+        SectionHeader("2. Połączenie")
+        Method.entries.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { m ->
+                    val selected = m == method
+                    AppCard(
+                        Modifier.weight(1f),
+                        onClick = { method = m },
+                        border = if (selected) ToyotaRedBright else CardBorder,
+                    ) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconBadge(m.icon, if (selected) ToyotaRedBright else TextSecondary)
+                            Spacer(Modifier.width(10.dp))
+                            Text(m.label, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                        }
+                    }
+                }
+            }
         }
-
-        Spacer(Modifier.height(16.dp))
-
-        when (tab) {
-            0 -> BluetoothTab(devices = devices, vm = vm)
-            1 -> WifiTab(vm = vm)
-            2 -> UsbVciTab(vm = vm)
-            3 -> SimulationTab(vm = vm)
-        }
-
-        Spacer(Modifier.height(16.dp))
 
         when (val s = state) {
-            is ConnectionState.Connecting -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = ToyotaRed)
-            is ConnectionState.Failed -> Text(s.message, color = StatusError, style = MaterialTheme.typography.bodyMedium)
+            is ConnectionState.Connecting -> LinearProgressIndicator(Modifier.fillMaxWidth())
+            is ConnectionState.Failed -> Text("Nie udało się połączyć: ${s.message}", color = StatusError, style = MaterialTheme.typography.bodyMedium)
             else -> {}
         }
-        Spacer(Modifier.height(32.dp))
-    }
-}
 
-/**
- * Shown right after the transport connects: scan for responding modules (ECUs) and let
- * the person pick which one to work with, or continue with just engine OBD data.
- */
-@Composable
-private fun ModuleSelectStep(vm: MainViewModel, onContinue: () -> Unit) {
-    val foundModules by vm.foundModules.collectAsState()
-    val scanning by vm.scanningModules.collectAsState()
-    val selectedModule by vm.selectedModule.collectAsState()
-
-    LaunchedEffect(Unit) { vm.scanModules() }
-
-    Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Spacer(Modifier.height(32.dp))
-        Text("Połączono", style = MaterialTheme.typography.headlineSmall, color = StatusOk, fontWeight = FontWeight.Bold)
-        Text(
-            "Skanowanie dostępnych sterowników (modułów)…",
-            color = TextSecondary,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Spacer(Modifier.height(16.dp))
-
-        if (scanning) LinearProgressIndicator(Modifier.fillMaxWidth(), color = ToyotaRed)
-
-        Spacer(Modifier.height(16.dp))
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                ModuleRow(
-                    name = "Silnik (OBD)",
-                    selected = selectedModule == null,
-                    onClick = { vm.selectModule(null) },
-                )
-            }
-            items(foundModules) { ecu ->
-                ModuleRow(
-                    name = ecu.displayName,
-                    selected = selectedModule == ecu,
-                    onClick = { vm.selectModule(ecu) },
-                )
-            }
-            if (foundModules.isEmpty() && !scanning) {
-                item {
-                    Text(
-                        "Brak odpowiedzi od dodatkowych sterowników — dostępne pozostają dane silnika (OBD).",
-                        color = TextSecondary,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(vertical = 8.dp),
-                    )
-                }
-            }
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = { vm.scanModules() }, enabled = !scanning, modifier = Modifier.weight(1f)) {
-                Text("Skanuj ponownie")
-            }
-            Button(
-                onClick = onContinue,
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(containerColor = ToyotaRed),
-            ) { Text("Dalej") }
+        when (method) {
+            Method.BLUETOOTH -> BluetoothTab(vm)
+            Method.WIFI -> WifiTab(vm)
+            Method.USB -> UsbVciTab(vm)
+            Method.DEMO -> SimulationTab(vm)
         }
     }
 }
 
 @Composable
-private fun ModuleRow(name: String, selected: Boolean, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(name) },
-        trailingContent = { if (selected) Icon(Icons.Filled.CheckCircle, null, tint = StatusOk) },
-        colors = ListItemDefaults.colors(containerColor = if (selected) SurfaceElevated else SurfaceDark),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-    )
-}
-
-@Composable
-private fun BluetoothTab(devices: List<android.bluetooth.BluetoothDevice>, vm: MainViewModel) {
-    if (devices.isEmpty()) {
-        Text(
-            "Nie znaleziono sparowanych urządzeń Bluetooth. Sparuj najpierw adapter ELM327 w ustawieniach Bluetooth Androida.",
-            color = TextSecondary
-        )
-        return
-    }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(devices) { device ->
-            Column {
-                ListItem(
-                    headlineContent = { Text(runCatching { device.name }.getOrNull() ?: device.address) },
-                    supportingContent = { Text(device.address, color = TextSecondary) },
-                    leadingContent = { Icon(Icons.Filled.Bluetooth, null, tint = AccentCyan) },
-                    colors = ListItemDefaults.colors(containerColor = SurfaceElevated),
-                )
-                Button(onClick = { vm.connectBluetooth(device) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Połącz")
-                }
+private fun BluetoothTab(vm: MainViewModel) {
+    var devices by remember { mutableStateOf(vm.pairedBluetoothDevices()) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (devices.isEmpty()) {
+            Text(
+                "Brak sparowanych urządzeń. Sparuj adapter ELM327 w ustawieniach Bluetooth telefonu, a potem odśwież listę.",
+                color = TextSecondary, style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        devices.forEach { device ->
+            NavRow(runCatching { device.name }.getOrNull() ?: device.address, device.address, Icons.Filled.Bluetooth, tint = AccentBlue) {
+                vm.connectBluetooth(device)
             }
         }
+        OutlinedButton(onClick = { devices = vm.pairedBluetoothDevices() }, modifier = Modifier.fillMaxWidth()) { Text("Odśwież listę") }
     }
 }
 
@@ -198,13 +118,9 @@ private fun WifiTab(vm: MainViewModel) {
     var host by remember { mutableStateOf(vm.prefs.lastWifiHost) }
     var port by remember { mutableStateOf(vm.prefs.lastWifiPort.toString()) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedTextField(value = host, onValueChange = { host = it }, label = { Text("Host / adres IP") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(value = port, onValueChange = { port = it }, label = { Text("Port") }, modifier = Modifier.fillMaxWidth())
-        Button(
-            onClick = { vm.connectWifi(host, port.toIntOrNull() ?: 35000) },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = ToyotaRed)
-        ) { Text("Połącz przez Wi-Fi") }
+        OutlinedTextField(value = host, onValueChange = { host = it }, label = { Text("Adres IP") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = port, onValueChange = { port = it }, label = { Text("Port") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Button(onClick = { vm.connectWifi(host, port.toIntOrNull() ?: 35000) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Połącz przez Wi-Fi") }
     }
 }
 
@@ -214,7 +130,6 @@ private const val ACTION_USB_PERMISSION = "com.kazik.toyotadiag.USB_PERMISSION"
 private fun UsbVciTab(vm: MainViewModel) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var devices by remember { mutableStateOf(vm.attachedUsbDevices()) }
-    var pendingDevice by remember { mutableStateOf<UsbDevice?>(null) }
     var permissionDenied by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
@@ -228,7 +143,6 @@ private fun UsbVciTab(vm: MainViewModel) {
                 } else {
                     permissionDenied = true
                 }
-                pendingDevice = null
             }
         }
         val filter = IntentFilter(ACTION_USB_PERMISSION)
@@ -266,40 +180,21 @@ private fun UsbVciTab(vm: MainViewModel) {
         if (devices.isEmpty()) {
             Text("Nie wykryto zgodnego adaptera USB-serial. Podłącz go kablem OTG.", color = TextSecondary)
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(devices) { device ->
-                    Column {
-                        ListItem(
-                            headlineContent = {
-                                Text(device.productName ?: "USB VID ${"%04X".format(device.vendorId)}")
-                            },
-                            supportingContent = {
-                                Text(
-                                    "VID ${"%04X".format(device.vendorId)} · PID ${"%04X".format(device.productId)}",
-                                    color = TextSecondary,
-                                )
-                            },
-                            leadingContent = { Icon(Icons.Filled.Usb, null, tint = AccentCyan) },
-                            colors = ListItemDefaults.colors(containerColor = SurfaceElevated),
-                        )
-                        Button(
-                            onClick = {
-                                permissionDenied = false
-                                val manager = vm.usbManager()
-                                if (manager.hasPermission(device)) {
-                                    vm.connectUsb(device)
-                                } else {
-                                    pendingDevice = device
-                                    val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-                                        PendingIntent.FLAG_MUTABLE else 0
-                                    val pi = PendingIntent.getBroadcast(
-                                        context, 0, Intent(ACTION_USB_PERMISSION), flags
-                                    )
-                                    manager.requestPermission(device, pi)
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text("Połącz") }
+            devices.forEach { device ->
+                NavRow(
+                    device.productName ?: "Adapter USB",
+                    "VID %04X · PID %04X".format(device.vendorId, device.productId),
+                    Icons.Filled.Usb, tint = AccentBlue,
+                ) {
+                    permissionDenied = false
+                    val manager = vm.usbManager()
+                    if (manager.hasPermission(device)) {
+                        vm.connectUsb(device)
+                    } else {
+                        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+                        // Explicit package: Android 14+ rejects a mutable PendingIntent on an implicit intent.
+                        val intent = Intent(ACTION_USB_PERMISSION).setPackage(context.packageName)
+                        manager.requestPermission(device, PendingIntent.getBroadcast(context, 0, intent, flags))
                     }
                 }
             }
@@ -309,22 +204,11 @@ private fun UsbVciTab(vm: MainViewModel) {
 
 @Composable
 private fun SimulationTab(vm: MainViewModel) {
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            "Uruchamia w pełni wirtualny sterownik Toyoty na telefonie — obroty, temperatury, kilka " +
-                "przykładowych kodów błędów oraz zapisywalne adaptacje. Pozwala wypróbować każdy " +
-                "ekran bez prawdziwego adaptera i auta.",
-            color = TextSecondary
+            "Wirtualny sterownik w telefonie. Wypróbujesz każdy ekran bez adaptera i auta. Wszystkie wartości są zmyślone.",
+            color = TextSecondary, style = MaterialTheme.typography.bodyMedium,
         )
-        Spacer(Modifier.height(16.dp))
-        Button(
-            onClick = { vm.connectSimulation() },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = AccentCyan, contentColor = JetBlack)
-        ) {
-            Icon(Icons.Filled.SmartToy, null)
-            Spacer(Modifier.width(8.dp))
-            Text("Uruchom tryb symulacji")
-        }
+        Button(onClick = { vm.connectSimulation() }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Uruchom symulację") }
     }
 }

@@ -14,9 +14,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazik.toyotadiag.catalog.ToyotaVehicleIndex
 import com.kazik.toyotadiag.elm.ObdProtocol
-import com.kazik.toyotadiag.ui.components.SectionHeader
-import com.kazik.toyotadiag.ui.theme.*
 import com.kazik.toyotadiag.util.UpdateChecker
+import com.kazik.toyotadiag.ui.components.*
+import com.kazik.toyotadiag.ui.theme.*
 import com.kazik.toyotadiag.viewmodel.MainViewModel
 
 @Composable
@@ -58,7 +58,7 @@ fun SettingsScreen(vm: MainViewModel) {
             SectionHeader("Pojazd")
             VehiclePickerCard(vm)
             Spacer(Modifier.height(12.dp))
-            Card(colors = CardDefaults.cardColors(containerColor = SurfaceElevated), shape = RoundedCornerShape(14.dp)) {
+            AppCard {
                 Column(Modifier.padding(14.dp)) {
                     if (catalogExtracting) {
                         Text("Przygotowywanie wbudowanej bazy pojazdów…", color = TextSecondary)
@@ -136,7 +136,7 @@ fun VehiclePickerCard(vm: MainViewModel) {
 
     val generations = remember(model) { if (model.isBlank()) emptyList() else vm.generationsForModel(model) }
 
-    Card(colors = CardDefaults.cardColors(containerColor = SurfaceElevated), shape = RoundedCornerShape(14.dp)) {
+    AppCard {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 "Wybierz dokładnie swój samochód: model, generację/rocznik i silnik — reszta " +

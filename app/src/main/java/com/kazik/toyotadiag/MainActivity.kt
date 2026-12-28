@@ -7,18 +7,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BluetoothDisabled
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Usb
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -35,9 +31,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kazik.toyotadiag.repository.ConnectionState
+import com.kazik.toyotadiag.ui.components.SectionHeader
+import com.kazik.toyotadiag.ui.components.StatusPill
 import com.kazik.toyotadiag.ui.nav.Destination
-import com.kazik.toyotadiag.ui.nav.ROUTE_CONNECT
-import com.kazik.toyotadiag.ui.nav.ROUTE_MAIN
+import com.kazik.toyotadiag.ui.nav.NavGroup
 import com.kazik.toyotadiag.ui.screens.*
 import com.kazik.toyotadiag.ui.theme.*
 import com.kazik.toyotadiag.viewmodel.MainViewModel
@@ -80,207 +77,141 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AppRoot() {
     val vm: MainViewModel = viewModel()
-    val navController = rememberNavController()
-    val connectionState by vm.connectionState.collectAsState()
-
-    val startRoute = if (connectionState is ConnectionState.Connected) ROUTE_MAIN else ROUTE_CONNECT
-
-    NavHost(navController = navController, startDestination = startRoute) {
-        composable(ROUTE_CONNECT) {
-            ConnectScreen(vm = vm, onConnected = {
-                navController.navigate(ROUTE_MAIN) { popUpTo(ROUTE_CONNECT) { inclusive = true } }
-            })
-        }
-        composable(ROUTE_MAIN) {
-            MainScaffold(vm = vm, onDisconnected = {
-                navController.navigate(ROUTE_CONNECT) { popUpTo(ROUTE_MAIN) { inclusive = true } }
-            })
-        }
-    }
+    val state by vm.connectionState.collectAsState()
+    if (state is ConnectionState.Connected) MainScaffold(vm) else ConnectScreen(vm)
 }
 
-/**
- * Modern shell: a left-hand slide-out drawer for navigation (matching the reference
- * design), a top bar with the drawer toggle and live connection status, and a bottom
- * status strip showing the selected vehicle / interface / protocol — always visible so
- * the person always knows what they're connected to and talking with.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Bottom bar for the four everyday screens; "Menu" opens the grouped drawer with the rest. */
 @Composable
-private fun MainScaffold(vm: MainViewModel, onDisconnected: () -> Unit) {
-    val tabNav = rememberNavController()
-    val connectionState by vm.connectionState.collectAsState()
-    val selectedProfile by vm.selectedProfile.collectAsState()
-    val selectedVehicle by vm.selectedVehicle.collectAsState()
-    val selectedModule by vm.selectedModule.collectAsState()
-
-    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+private fun MainScaffold(vm: MainViewModel) {
+    val nav = rememberNavController()
+    val connection by vm.connectionState.collectAsState()
+    val message by vm.statusMessage.collectAsState()
+    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val backStackEntry by tabNav.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route
+    val entry by nav.currentBackStackEntryAsState()
+    val current = Destination.entries.firstOrNull { it.route == entry?.destination?.route } ?: Destination.HOME
 
-    fun navigateTo(dest: Destination) {
-        tabNav.navigate(dest.route) {
+    fun go(dest: Destination) {
+        scope.launch { drawer.close() }
+        if (dest == current) return
+        nav.navigate(dest.route) {
             launchSingleTop = true
-            restoreState = true
+            popUpTo(Destination.HOME.route)
         }
-        scope.launch { drawerState.close() }
     }
+    // From inside a module, keep the previous screen so Back returns to that module.
+    fun goDeeper(dest: Destination) = nav.navigate(dest.route) { launchSingleTop = true }
+
+    LaunchedEffect(Unit) { if (vm.foundModules.value.isEmpty()) vm.scanModules() }
+    LaunchedEffect(message) {
+        message?.let { snackbar.showSnackbar(it); vm.clearStatusMessage() }
+    }
+    BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
 
     ModalNavigationDrawer(
-        drawerState = drawerState,
+        drawerState = drawer,
         drawerContent = {
             ModalDrawerSheet(drawerContainerColor = SurfaceDark) {
-                Column(Modifier.fillMaxHeight()) {
-                    LazyColumn(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                        items(Destination.entries.toList()) { dest ->
-                            val selected = currentRoute == dest.route
+                Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 16.dp)) {
+                    Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)))
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("Kazik Toyota Diag", style = MaterialTheme.typography.titleLarge)
+                            Text("Wersja ${BuildConfig.VERSION_NAME}", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    NavGroup.entries.forEach { group ->
+                        SectionHeader(group.label, Modifier.padding(start = 16.dp, top = 8.dp))
+                        Destination.entries.filter { it.group == group }.forEach { dest ->
                             NavigationDrawerItem(
                                 label = { Text(dest.label) },
-                                icon = { Icon(dest.icon, contentDescription = dest.label) },
-                                selected = selected,
-                                onClick = { navigateTo(dest) },
+                                icon = { Icon(dest.icon, null) },
+                                selected = dest == current,
+                                onClick = { go(dest) },
                                 colors = NavigationDrawerItemDefaults.colors(
                                     selectedContainerColor = ToyotaRed,
                                     selectedIconColor = Color.White,
                                     selectedTextColor = Color.White,
                                     unselectedIconColor = TextSecondary,
-                                    unselectedTextColor = TextSecondary,
+                                    unselectedTextColor = TextPrimary,
                                 ),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                             )
                         }
                     }
-                    Row(
-                        Modifier.fillMaxWidth().padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Image(
-                            painter = painterResource(R.drawable.ic_launcher_foreground),
-                            contentDescription = null,
-                            modifier = Modifier.size(28.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text("TOYOTA", color = ToyotaRed, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                    }
+                    HorizontalDivider(Modifier.padding(vertical = 12.dp), color = CardBorder)
+                    NavigationDrawerItem(
+                        label = { Text("Rozłącz") },
+                        icon = { Icon(Icons.Filled.PowerSettingsNew, null) },
+                        selected = false,
+                        onClick = { vm.disconnect() },
+                        colors = NavigationDrawerItemDefaults.colors(unselectedIconColor = StatusError, unselectedTextColor = StatusError),
+                    )
                 }
             }
         },
     ) {
         Scaffold(
             containerColor = JetBlack,
+            snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
                 TopAppBar(
+                    title = { Text(current.label, style = MaterialTheme.typography.titleLarge) },
                     navigationIcon = {
-                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(Icons.Filled.Menu, contentDescription = "Menu")
-                        }
+                        IconButton(onClick = { scope.launch { drawer.open() } }) { Icon(Icons.Filled.Menu, "Otwórz menu") }
                     },
-                    title = {
-                        Row {
-                            Text("Kazik ", color = TextPrimary, fontWeight = FontWeight.Bold)
-                            Text("Toyota diag", color = ToyotaRed, fontWeight = FontWeight.Bold)
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceDark, titleContentColor = TextPrimary),
                     actions = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier.size(10.dp).clip(RoundedCornerShape(50))
-                                    .background(if (connectionState is ConnectionState.Connected) StatusOk else StatusError)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Column {
-                                val label = when (val s = connectionState) {
-                                    is ConnectionState.Connected -> if (s.simulated) "Symulacja" else "Połączony"
-                                    else -> "Rozłączony"
-                                }
-                                Text(label, style = MaterialTheme.typography.labelMedium, color = TextPrimary)
-                            }
-                            Spacer(Modifier.width(10.dp))
-                            IconButton(onClick = { vm.disconnect(); onDisconnected() }) {
-                                Icon(Icons.Filled.BluetoothDisabled, contentDescription = "Rozłącz", tint = StatusError)
-                            }
-                        }
-                    }
+                        val simulated = (connection as? ConnectionState.Connected)?.simulated == true
+                        StatusPill(if (simulated) "Symulacja" else "Połączono", if (simulated) AccentBlue else StatusOk)
+                        Spacer(Modifier.width(16.dp))
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = JetBlack),
                 )
             },
             bottomBar = {
-                VehicleStatusBar(
-                    vehicleLabel = selectedProfile?.let { "${it.model} (${it.generation.generationName})" }
-                        ?: selectedVehicle?.name ?: "Pojazd nieznany",
-                    interfaceLabel = (connectionState as? ConnectionState.Connected)?.deviceName ?: "—",
-                    protocolLabel = (connectionState as? ConnectionState.Connected)?.protocol?.label ?: "—",
-                    moduleLabel = selectedModule?.displayName,
-                    connected = connectionState is ConnectionState.Connected,
-                )
-            }
-        ) { padding ->
-            Box(Modifier.padding(padding)) {
-                NavHost(navController = tabNav, startDestination = Destination.HOME.route) {
-                    composable(Destination.HOME.route) { HomeScreen(vm) { dest -> navigateTo(dest) } }
-                    composable(Destination.DTC_READ.route) { DtcScreen(vm) }
-                    composable(Destination.DTC_CLEAR.route) { DtcScreen(vm, focusClear = true) }
-                    composable(Destination.LIVE.route) { DashboardScreen(vm) }
-                    composable(Destination.ADAPT.route) { AdaptationsScreen(vm) }
-                    composable(Destination.CODING.route) { CodingScreen(vm) }
-                    composable(Destination.TESTS.route) { ActiveTestsScreen(vm) }
-                    composable(Destination.ECU_INFO.route) { EcuInfoScreen(vm) { dest -> navigateTo(dest) } }
-                    composable(Destination.SERVICE.route) { ServiceScreen(vm) }
-                    composable(Destination.SETTINGS.route) { SettingsScreen(vm) }
-                    composable(Destination.ABOUT.route) { AboutScreen() }
+                NavigationBar(containerColor = SurfaceDark) {
+                    val colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = Color.White,
+                        selectedTextColor = TextPrimary,
+                        indicatorColor = ToyotaRed,
+                        unselectedIconColor = TextSecondary,
+                        unselectedTextColor = TextSecondary,
+                    )
+                    Destination.entries.filter { it.inBottomBar }.forEach { dest ->
+                        NavigationBarItem(
+                            selected = dest == current,
+                            onClick = { go(dest) },
+                            icon = { Icon(dest.icon, null) },
+                            label = { Text(dest.shortLabel, maxLines = 1) },
+                            colors = colors,
+                        )
+                    }
+                    NavigationBarItem(
+                        selected = !current.inBottomBar,
+                        onClick = { scope.launch { drawer.open() } },
+                        icon = { Icon(Icons.Filled.Apps, null) },
+                        label = { Text("Menu", maxLines = 1) },
+                        colors = colors,
+                    )
                 }
+            },
+        ) { padding ->
+            NavHost(nav, startDestination = Destination.HOME.route, modifier = Modifier.padding(padding)) {
+                composable(Destination.HOME.route) {
+                    HomeScreen(vm, onNavigate = { go(it) }, onOpenModule = { vm.openModule(it); go(Destination.ECU_INFO) })
+                }
+                composable(Destination.ECU_INFO.route) { EcuInfoScreen(vm) { goDeeper(it) } }
+                composable(Destination.DTC_READ.route) { DtcScreen(vm) }
+                composable(Destination.LIVE.route) { DashboardScreen(vm) }
+                composable(Destination.ADAPT.route) { AdaptationsScreen(vm) }
+                composable(Destination.CODING.route) { CodingScreen(vm) }
+                composable(Destination.TESTS.route) { ActiveTestsScreen(vm) }
+                composable(Destination.SERVICE.route) { ServiceScreen(vm) }
+                composable(Destination.SETTINGS.route) { SettingsScreen(vm) }
+                composable(Destination.ABOUT.route) { AboutScreen() }
             }
         }
     }
-
-}
-
-@Composable
-private fun VehicleStatusBar(
-    vehicleLabel: String,
-    interfaceLabel: String,
-    protocolLabel: String,
-    moduleLabel: String?,
-    connected: Boolean,
-) {
-    Surface(color = SurfaceDark, tonalElevation = 2.dp) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Filled.DirectionsCar, null, tint = ToyotaRed, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(vehicleLabel, color = TextPrimary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-
-            StatusDivider()
-
-            Icon(Icons.Filled.Usb, null, tint = AccentCyan, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Column {
-                Text("Interfejs: $interfaceLabel", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
-                Text("Protokół: $protocolLabel", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
-            }
-            if (moduleLabel != null) {
-                Spacer(Modifier.width(8.dp))
-                Text("· $moduleLabel", color = AccentCyan, style = MaterialTheme.typography.labelSmall)
-            }
-
-            StatusDivider()
-
-            Icon(
-                Icons.Filled.CheckCircle,
-                null,
-                tint = if (connected) StatusOk else StatusError,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(4.dp))
-            Text(if (connected) "OK" else "—", color = if (connected) StatusOk else StatusError, style = MaterialTheme.typography.labelMedium)
-        }
-    }
-}
-
-@Composable
-private fun StatusDivider() {
-    Box(Modifier.padding(horizontal = 10.dp).width(1.dp).height(28.dp).background(SurfaceElevated))
 }

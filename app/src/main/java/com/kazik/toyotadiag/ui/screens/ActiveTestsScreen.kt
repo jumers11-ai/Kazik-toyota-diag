@@ -10,10 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazik.toyotadiag.kwp.KwpActiveTest
-import com.kazik.toyotadiag.ui.components.WarningBanner
-import com.kazik.toyotadiag.ui.theme.SurfaceElevated
-import com.kazik.toyotadiag.ui.theme.TextSecondary
 import com.kazik.toyotadiag.uds.ToyotaEcu
+import com.kazik.toyotadiag.ui.components.*
+import com.kazik.toyotadiag.ui.theme.*
 import com.kazik.toyotadiag.viewmodel.MainViewModel
 
 /** Engine ECU address used for the K-Line active test catalogue (toyota_active_tests.py). */
@@ -21,15 +20,9 @@ private const val ENGINE_KLINE_ADDR = 0xEA
 
 @Composable
 fun ActiveTestsScreen(vm: MainViewModel) {
-    val statusMessage by vm.statusMessage.collectAsState()
-
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         WarningBanner("Testy aktywne sterują rzeczywistymi podzespołami. Używaj tylko w zaparkowanym samochodzie, przy stabilnym napięciu akumulatora (≥ 12,2 V).")
         Spacer(Modifier.height(12.dp))
-
-        statusMessage?.let {
-            Text(it, color = TextSecondary, modifier = Modifier.padding(bottom = 8.dp))
-        }
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
@@ -66,7 +59,7 @@ fun ActiveTestsScreen(vm: MainViewModel) {
 
 @Composable
 private fun KwpTestCard(test: KwpActiveTest, onRun: (Boolean) -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = SurfaceElevated), shape = RoundedCornerShape(14.dp)) {
+    AppCard {
         Column(Modifier.padding(14.dp)) {
             Text(test.nameRes, fontWeight = FontWeight.Bold)
             Text(test.descRes, color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
@@ -84,7 +77,7 @@ private fun KwpTestCard(test: KwpActiveTest, onRun: (Boolean) -> Unit) {
 
 @Composable
 private fun RoutineCard(title: String, ecu: ToyotaEcu, routineId: Int, onStart: () -> Unit, onStop: () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = SurfaceElevated), shape = RoundedCornerShape(14.dp)) {
+    AppCard {
         Column(Modifier.padding(14.dp)) {
             Text(title, fontWeight = FontWeight.Bold)
             Text("${ecu.displayName} · procedura 0x%04X".format(routineId), color = TextSecondary, style = MaterialTheme.typography.bodyMedium)

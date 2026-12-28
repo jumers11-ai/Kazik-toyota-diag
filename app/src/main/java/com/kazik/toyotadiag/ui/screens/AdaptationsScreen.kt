@@ -11,9 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.kazik.toyotadiag.ui.components.EmptyState
-import com.kazik.toyotadiag.ui.theme.*
 import com.kazik.toyotadiag.viewmodel.AdaptationUiState
+import com.kazik.toyotadiag.ui.components.*
+import com.kazik.toyotadiag.ui.theme.*
 import com.kazik.toyotadiag.viewmodel.MainViewModel
 
 @Composable
@@ -22,7 +22,6 @@ fun AdaptationsScreen(vm: MainViewModel) {
     val selectedVehicle by vm.selectedVehicle.collectAsState()
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Adaptacje i kalibracje", style = MaterialTheme.typography.titleLarge)
         Text(
             selectedVehicle?.name ?: "Wybierz pojazd w zakładce Ustawienia, aby wczytać jego fabryczną listę adaptacji.",
             color = TextSecondary,
@@ -45,7 +44,7 @@ fun AdaptationsScreen(vm: MainViewModel) {
 @Composable
 private fun AdaptationCard(state: AdaptationUiState, onRead: () -> Unit, onWrite: (String) -> Unit) {
     var choice by remember { mutableStateOf("") }
-    Card(colors = CardDefaults.cardColors(containerColor = SurfaceElevated), shape = RoundedCornerShape(14.dp)) {
+    AppCard {
         Column(Modifier.padding(14.dp)) {
             Text(state.item.itemName, fontWeight = FontWeight.Bold)
             Text("${state.item.groupName} · ${state.item.ecuName}", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)

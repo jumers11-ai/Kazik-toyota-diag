@@ -121,17 +121,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Pick which responding module to show on the Dashboard. null switches back to engine OBD data. */
-    fun selectModule(ecu: ToyotaEcu?) {
-        _selectedModule.value = ecu
-        if (ecu == null) {
-            repo.startLivePolling(_selectedPids.value.toIntArray())
-        } else {
-            // No decoded live-data PID table exists yet for this module (the factory
-            // catalog's Data-List definitions aren't ported) — stop polling rather than
-            // show numbers that would be invented.
-            repo.stopLivePolling()
-        }
+    /**
+     * Pick the active module. Engine is the same thing as "null" (OBD live data).
+     * [poll] is only true on the live-data screen, so nothing keeps polling elsewhere.
+     */
+    fun selectModule(ecu: ToyotaEcu?, poll: Boolean = false) {
+        val module = ecu.takeIf { it != ToyotaEcu.ENGINE }
+        _selectedModule.value = module
+        if (module == null && poll) repo.startLivePolling(_selectedPids.value.toIntArray())
+        else repo.stopLivePolling()
+    }
+
+    private val _openedModule = MutableStateFlow<ToyotaEcu?>(null)
+    /** Module whose detail page is open on the "Moduły" screen. */
+    val openedModule: StateFlow<ToyotaEcu?> = _openedModule.asStateFlow()
+
+    fun openModule(ecu: ToyotaEcu) {
+        selectModule(ecu)
+        _openedModule.value = ecu
+        if (_ecuInfo.value[ecu] == null) readEcuInfo(ecu)
+    }
+
+    fun closeModule() {
+        _openedModule.value = null
+        selectModule(null)
     }
 
     // Known EPS DIDs (one confirmed software id — see EpsDidReference) shown as raw hex
@@ -240,8 +253,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun disconnect() {
-        repo.stopLivePolling()
+        if (_isLogging.value) stopCsvLogging()
         repo.disconnect()
+        _selectedModule.value = null
+        _openedModule.value = null
+        _dtcScanned.value = false
+        _ecuInfo.value = emptyMap()
+        _freezeFrame.value = emptyMap()
     }
 
     private fun protocolFromPrefs(): ObdProtocol =
@@ -271,7 +289,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 prefs.selectedVehicleVin = v
                 _statusMessage.value = "VIN: $v"
             } else {
-                _statusMessage.value = "Could not read VIN from the vehicle."
+                _statusMessage.value = "Nie udało się odczytać VIN."
             }
         }
     }
@@ -315,7 +333,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 _statusMessage.value =
                     "Model ustawiony: $model ${generation.generationName}, ${engine.displayText}. " +
-                        "Pobierz katalog fabryczny, aby zobaczyć adaptacje/kalibracje dla tego auta."
+                        "Brak tego auta w katalogu, więc lista adaptacji jest pusta."
             }
         }
     }
@@ -328,18 +346,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // ────────────────────────────────── DTCs ──────────────────────────────────
 
+    private val _dtcScanning = MutableStateFlow(false)
+    val dtcScanning: StateFlow<Boolean> = _dtcScanning.asStateFlow()
+
+    private val _dtcScanned = MutableStateFlow(false)
+    val dtcScanned: StateFlow<Boolean> = _dtcScanned.asStateFlow()
+
     fun scanDtc() {
+        if (_dtcScanning.value) return
         viewModelScope.launch {
-            _statusMessage.value = "Scanning ECUs…"
-            repo.scanAllDtc(_vin.value)
-            _statusMessage.value = null
+            _dtcScanning.value = true
+            try {
+                repo.scanAllDtc(_vin.value)
+                _dtcScanned.value = true
+            } finally {
+                _dtcScanning.value = false
+            }
         }
     }
 
     fun clearDtc() {
         viewModelScope.launch {
             val ok = repo.clearAllDtc(_vin.value)
-            _statusMessage.value = if (ok) "Fault codes cleared." else "Clear failed — check connection."
+            _statusMessage.value = if (ok) "Skasowano kody błędów." else "Kasowanie nieudane. Sprawdź połączenie."
         }
     }
 
@@ -454,7 +483,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 KwpTestKind.MASK -> kwp.ioControlMask(ecuAddress, test.testId, test.maskOrValue, on)
                 KwpTestKind.BYTE -> kwp.ioControlByte(ecuAddress, test.testId, test.maskOrValue)
             }
-            _statusMessage.value = if (ok) "${test.key}: ${if (on) "ON" else "OFF"}" else "${test.key}: no response"
+            _statusMessage.value = if (ok) "${test.nameRes}: ${if (on) "uruchomiono" else "zatrzymano"}" else "${test.nameRes}: brak odpowiedzi"
         }
     }
 
@@ -464,8 +493,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val uds = repo.udsClient ?: return@launch
             val sub = if (start) 0x01 else 0x02
             val result = uds.routineControl(ecu, sub, routineId)
-            _statusMessage.value = if (result != null) "Routine 0x%04X: %s".format(routineId, if (start) "started" else "stopped")
-            else "Routine 0x%04X: no response".format(routineId)
+            _statusMessage.value = if (result != null) "Procedura 0x%04X: %s".format(routineId, if (start) "uruchomiona" else "zatrzymana")
+            else "Procedura 0x%04X: brak odpowiedzi".format(routineId)
         }
     }
 

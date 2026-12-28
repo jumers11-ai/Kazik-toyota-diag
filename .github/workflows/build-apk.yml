@@ -46,8 +46,10 @@ jobs:
       - name: Compute version
         id: ver
         run: |
-          echo "code=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
-          echo "name=1.0.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          # Offset keeps versions above v1.0.15 from the previous workflow; Android refuses downgrades.
+          N=$(( ${{ github.run_number }} + 100 ))
+          echo "code=$N" >> "$GITHUB_OUTPUT"
+          echo "name=1.0.$N" >> "$GITHUB_OUTPUT"
 
       - name: Build release APK (signed)
         run: ./gradlew assembleRelease -PappVersionCode=${{ steps.ver.outputs.code }} -PappVersionName=${{ steps.ver.outputs.name }} --stacktrace --no-daemon
@@ -79,6 +81,32 @@ jobs:
           retention-days: 3
           compression-level: 9
 
+      # Installs the release APK on an emulator, walks through every screen in simulation mode
+      # and fails on any crash, so a build that does not open is never published.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Smoke test on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disk-size: 6000M
+          script: python3 scripts/smoke_test.py app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots
+          retention-days: 3
+
       # Also published to the GitHub Release — release assets don't count against the Actions
       # artifact quota, and this is what the in-app updater downloads from.
       - name: Publish GitHub Release (feeds the in-app updater)
@@ -86,5 +114,6 @@ jobs:
         with:
           tag_name: v${{ steps.ver.outputs.name }}
           name: v${{ steps.ver.outputs.name }}
-          files: dist/*.apk
+          # No debug APK here: installed versions of the updater pick the first .apk they see.
+          files: dist/kazik-toyota-diag-v${{ steps.ver.outputs.name }}.apk
           generate_release_notes: true
