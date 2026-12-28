@@ -9,9 +9,12 @@ import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Build
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -23,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazik.toyotadiag.repository.ConnectionState
 import com.kazik.toyotadiag.ui.components.MetricCard
+import com.kazik.toyotadiag.ui.components.SectionHeader
 import com.kazik.toyotadiag.ui.theme.*
 import com.kazik.toyotadiag.viewmodel.MainViewModel
 
@@ -30,18 +34,33 @@ import com.kazik.toyotadiag.viewmodel.MainViewModel
 fun ConnectScreen(vm: MainViewModel, onConnected: () -> Unit) {
     val state by vm.connectionState.collectAsState()
     var tab by remember { mutableStateOf(0) }
+    var moduleStepDone by remember { mutableStateOf(false) }
     val devices = remember { vm.pairedBluetoothDevices() }
 
-    LaunchedEffect(state) {
-        if (state is ConnectionState.Connected) onConnected()
+    // Once the transport is up, require a pass through the module-scan step (below)
+    // before entering the app — this is where "which sterownik do I want to talk to"
+    // gets decided, as requested, rather than deep inside the Dashboard tab.
+    if (state is ConnectionState.Connected && moduleStepDone) {
+        LaunchedEffect(Unit) { onConnected() }
+        return
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+    if (state is ConnectionState.Connected && !moduleStepDone) {
+        ModuleSelectStep(vm = vm, onContinue = { moduleStepDone = true })
+        return
+    }
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
         Spacer(Modifier.height(48.dp))
         Text("Kazik Toyota Diag", style = MaterialTheme.typography.headlineSmall, color = ToyotaRed, fontWeight = FontWeight.Bold)
         Text("ELM327 · OBD-II · UDS · KWP2000", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
 
+        SectionHeader("Pojazd")
+        VehiclePickerCard(vm)
+        Spacer(Modifier.height(20.dp))
+
+        SectionHeader("Połączenie")
         TabRow(
             selectedTabIndex = tab,
             containerColor = SurfaceDark,
@@ -69,7 +88,83 @@ fun ConnectScreen(vm: MainViewModel, onConnected: () -> Unit) {
             is ConnectionState.Failed -> Text(s.message, color = StatusError, style = MaterialTheme.typography.bodyMedium)
             else -> {}
         }
+        Spacer(Modifier.height(32.dp))
     }
+}
+
+/**
+ * Shown right after the transport connects: scan for responding modules (ECUs) and let
+ * the person pick which one to work with, or continue with just engine OBD data.
+ */
+@Composable
+private fun ModuleSelectStep(vm: MainViewModel, onContinue: () -> Unit) {
+    val foundModules by vm.foundModules.collectAsState()
+    val scanning by vm.scanningModules.collectAsState()
+    val selectedModule by vm.selectedModule.collectAsState()
+
+    LaunchedEffect(Unit) { vm.scanModules() }
+
+    Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Spacer(Modifier.height(32.dp))
+        Text("Połączono", style = MaterialTheme.typography.headlineSmall, color = StatusOk, fontWeight = FontWeight.Bold)
+        Text(
+            "Skanowanie dostępnych sterowników (modułów)…",
+            color = TextSecondary,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Spacer(Modifier.height(16.dp))
+
+        if (scanning) LinearProgressIndicator(Modifier.fillMaxWidth(), color = ToyotaRed)
+
+        Spacer(Modifier.height(16.dp))
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                ModuleRow(
+                    name = "Silnik (OBD)",
+                    selected = selectedModule == null,
+                    onClick = { vm.selectModule(null) },
+                )
+            }
+            items(foundModules) { ecu ->
+                ModuleRow(
+                    name = ecu.displayName,
+                    selected = selectedModule == ecu,
+                    onClick = { vm.selectModule(ecu) },
+                )
+            }
+            if (foundModules.isEmpty() && !scanning) {
+                item {
+                    Text(
+                        "Brak odpowiedzi od dodatkowych sterowników — dostępne pozostają dane silnika (OBD).",
+                        color = TextSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                }
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = { vm.scanModules() }, enabled = !scanning, modifier = Modifier.weight(1f)) {
+                Text("Skanuj ponownie")
+            }
+            Button(
+                onClick = onContinue,
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(containerColor = ToyotaRed),
+            ) { Text("Dalej") }
+        }
+    }
+}
+
+@Composable
+private fun ModuleRow(name: String, selected: Boolean, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(name) },
+        trailingContent = { if (selected) Icon(Icons.Filled.CheckCircle, null, tint = StatusOk) },
+        colors = ListItemDefaults.colors(containerColor = if (selected) SurfaceElevated else SurfaceDark),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+    )
 }
 
 @Composable

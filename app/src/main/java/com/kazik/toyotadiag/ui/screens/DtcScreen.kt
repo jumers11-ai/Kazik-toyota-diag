@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -11,15 +13,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazik.toyotadiag.obd.DtcStatus
+import com.kazik.toyotadiag.obd.ObdPid
 import com.kazik.toyotadiag.ui.components.EmptyState
-import com.kazik.toyotadiag.ui.components.WarningBanner
 import com.kazik.toyotadiag.ui.theme.*
 import com.kazik.toyotadiag.viewmodel.MainViewModel
 
+/**
+ * Covers both the "Odczyt błędów" and "Kasowanie błędów" drawer entries — one screen,
+ * [focusClear] only decides whether the clear-confirmation dialog pops up immediately.
+ */
 @Composable
-fun DtcScreen(vm: MainViewModel) {
+fun DtcScreen(vm: MainViewModel, focusClear: Boolean = false) {
     val dtcs by vm.dtcList.collectAsState()
-    var showClearConfirm by remember { mutableStateOf(false) }
+    val freezeFrame by vm.freezeFrame.collectAsState()
+    val freezeFrameLoading by vm.freezeFrameLoading.collectAsState()
+    var showClearConfirm by remember { mutableStateOf(focusClear) }
+    var showFreezeFrame by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -29,6 +38,15 @@ fun DtcScreen(vm: MainViewModel) {
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusError)
             ) { Text("Kasuj kody") }
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = { showFreezeFrame = true; vm.readFreezeFrame() },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Filled.AcUnit, null)
+            Spacer(Modifier.width(8.dp))
+            Text("Odczytaj klatkę danych (Freeze Frame)")
         }
         Spacer(Modifier.height(12.dp))
 
@@ -73,6 +91,37 @@ fun DtcScreen(vm: MainViewModel) {
                 TextButton(onClick = { showClearConfirm = false; vm.clearDtc() }) { Text("Kasuj", color = StatusError) }
             },
             dismissButton = { TextButton(onClick = { showClearConfirm = false }) { Text("Anuluj") } }
+        )
+    }
+
+    if (showFreezeFrame) {
+        AlertDialog(
+            onDismissRequest = { showFreezeFrame = false },
+            title = { Text("Freeze Frame — klatka danych") },
+            text = {
+                Column {
+                    Text(
+                        "Zapis parametrów silnika w chwili wystąpienia pierwszego potwierdzonego błędu.",
+                        color = TextSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    if (freezeFrameLoading) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    } else if (freezeFrame.isEmpty()) {
+                        Text("Brak zapisanej klatki danych.", color = TextSecondary)
+                    } else {
+                        freezeFrame.forEach { (pid, value) ->
+                            val def = ObdPid.MODE01[pid]
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(def?.label ?: "PID %02X".format(pid), color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                                Text("%.1f %s".format(value.value, def?.unit ?: ""), color = AccentCyan, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showFreezeFrame = false }) { Text("Zamknij") } },
         )
     }
 }

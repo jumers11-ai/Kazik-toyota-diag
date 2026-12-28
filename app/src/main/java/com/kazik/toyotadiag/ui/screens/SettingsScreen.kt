@@ -1,7 +1,5 @@
 package com.kazik.toyotadiag.ui.screens
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.kazik.toyotadiag.BuildConfig
 import com.kazik.toyotadiag.catalog.ToyotaVehicleIndex
 import com.kazik.toyotadiag.elm.ObdProtocol
 import com.kazik.toyotadiag.ui.components.SectionHeader
@@ -116,19 +113,6 @@ fun SettingsScreen(vm: MainViewModel) {
             }
             Button(onClick = { vm.checkForUpdate() }) { Text("Sprawdź aktualizacje teraz") }
         }
-
-        item {
-            SectionHeader("O aplikacji")
-            Text("Kazik Toyota Diag w${BuildConfig.VERSION_NAME}", color = TextSecondary)
-            Text(
-                "Aplikacja wysyła komendy diagnostyczne bezpośrednio do sterowników pojazdu. Używaj na własną odpowiedzialność, tylko w zaparkowanym samochodzie.",
-                color = TextSecondary,
-                style = MaterialTheme.typography.bodyMedium
-            )
-            TextButton(onClick = {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/${BuildConfig.GITHUB_REPO}")))
-            }) { Text("Zobacz kod źródłowy na GitHubie") }
-        }
     }
 }
 
@@ -140,7 +124,7 @@ fun SettingsScreen(vm: MainViewModel) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun VehiclePickerCard(vm: MainViewModel) {
+fun VehiclePickerCard(vm: MainViewModel) {
     val profile by vm.selectedProfile.collectAsState()
     var model by remember { mutableStateOf(profile?.model ?: "") }
     var generation by remember { mutableStateOf(profile?.generation) }

@@ -135,6 +135,7 @@ private class SimulatedEcu {
             cmd.startsWith("ATDPN") -> "A6"
             cmd.startsWith("AT") -> "OK"
             cmd.startsWith("01") -> handleMode01(cmd.removePrefix("01"))
+            cmd.startsWith("02") -> handleFreezeFrame(cmd.removePrefix("02"))
             cmd == "03" -> dtcResponse(0x43, confirmedDtc)
             cmd == "07" -> dtcResponse(0x47, pendingDtc)
             cmd == "0A" -> dtcResponse(0x4A, permanentDtc)
@@ -162,6 +163,26 @@ private class SimulatedEcu {
 
     private fun handleMode01(pidHex: String): String {
         val pid = pidHex.take(2).toIntOrNull(16) ?: return "NO DATA"
+        val data = pidData(pid) ?: return "NO DATA"
+        val hex = data.joinToString("") { "%02X".format(it) }
+        return frame("41" + "%02X".format(pid) + hex)
+    }
+
+    /**
+     * Mode 02 (freeze frame) — only "captured" once at least one confirmed DTC exists,
+     * same as a real ECU which only stores a snapshot when a fault sets the MIL. Reuses
+     * the live Mode 01 model so the frozen values stay internally consistent with it.
+     */
+    private fun handleFreezeFrame(rest: String): String {
+        if (confirmedDtc.isEmpty()) return "NO DATA"
+        val pid = rest.take(2).toIntOrNull(16) ?: return "NO DATA"
+        val frameNo = rest.drop(2).take(2).toIntOrNull(16) ?: 0
+        val data = pidData(pid) ?: return "NO DATA"
+        val hex = data.joinToString("") { "%02X".format(it) }
+        return frame("42" + "%02X".format(pid) + "%02X".format(frameNo) + hex)
+    }
+
+    private fun pidData(pid: Int): IntArray? {
         val t = (System.currentTimeMillis() - startedAt) / 1000.0
 
         // A slow ~70s drive cycle: idle → accelerate → cruise → decelerate → idle, repeating,
@@ -196,7 +217,7 @@ private class SimulatedEcu {
         fun b(value: Double, scale: Double = 1.0, offset: Double = 0.0): Int =
             (((value - offset) / scale).toInt()).coerceIn(0, 255)
 
-        val data: IntArray = when (pid) {
+        return when (pid) {
             0x00 -> intArrayOf(0xBE, 0x1F, 0xB8, 0x13) // supported PIDs bitmap
             0x04 -> intArrayOf(b(load, 100.0 / 255))
             0x05 -> intArrayOf(b(coolantC, 1.0, -40.0))
@@ -224,10 +245,8 @@ private class SimulatedEcu {
             0x5E -> { val v = ((1.0 + throttlePct * 0.05) * 20).toInt().coerceIn(0, 65535); intArrayOf((v shr 8) and 0xFF, v and 0xFF) }
             0xE6 -> intArrayOf(0x66)
             0xEF -> intArrayOf(0x00, if (speedKmh < 1.0) 0x02 else 0x00) // fuel pump bit set only near idle
-            else -> return "NO DATA"
+            else -> null
         }
-        val hex = data.joinToString("") { "%02X".format(it) }
-        return frame("41" + "%02X".format(pid) + hex)
     }
 
     private fun dtcResponse(respByte: Int, codes: List<String>): String {

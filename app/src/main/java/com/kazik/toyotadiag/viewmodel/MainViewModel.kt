@@ -343,6 +343,108 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // ─────────────────────────────────── Freeze frame ───────────────────────────────────
+
+    private val _freezeFrame = MutableStateFlow<Map<Int, LiveValue>>(emptyMap())
+    val freezeFrame: StateFlow<Map<Int, LiveValue>> = _freezeFrame.asStateFlow()
+
+    private val _freezeFrameLoading = MutableStateFlow(false)
+    val freezeFrameLoading: StateFlow<Boolean> = _freezeFrameLoading.asStateFlow()
+
+    /** Mode 02 — the engine snapshot captured at the moment the first confirmed DTC was set. */
+    fun readFreezeFrame() {
+        val obd = repo.obdService ?: return
+        viewModelScope.launch {
+            _freezeFrameLoading.value = true
+            val out = LinkedHashMap<Int, LiveValue>()
+            for (pid in ObdPid.FULL_PIDS) {
+                val reading = obd.readFreezeFrame(pid)
+                reading.firstOrNull()?.let { (_, value) -> out[pid] = value }
+            }
+            _freezeFrame.value = out
+            _freezeFrameLoading.value = false
+            if (out.isEmpty()) _statusMessage.value = "Brak zapisanej klatki danych (freeze frame) — brak potwierdzonego błędu."
+        }
+    }
+
+    // ───────────────────────────────────── Kodowanie ─────────────────────────────────────
+
+    private val _codingResult = MutableStateFlow<String?>(null)
+    val codingResult: StateFlow<String?> = _codingResult.asStateFlow()
+
+    private val _codingBusy = MutableStateFlow(false)
+    val codingBusy: StateFlow<Boolean> = _codingBusy.asStateFlow()
+
+    /** Generic UDS ReadDataByIdentifier (service 0x22) against any module and any DID. */
+    fun codingRead(ecu: ToyotaEcu, didHex: String) {
+        val uds = repo.udsClient ?: return
+        val did = didHex.toIntOrNull(16) ?: run { _codingResult.value = "Nieprawidłowy DID (oczekiwano hex, np. F190)"; return }
+        viewModelScope.launch {
+            _codingBusy.value = true
+            val bytes = uds.readDid(ecu, did)
+            _codingResult.value = bytes?.joinToString(" ") { "%02X".format(it and 0xFF) }
+                ?.let { "Odczyt DID %04X [${ecu.displayName}]: %s".format(did, it) }
+                ?: "Brak odpowiedzi od ${ecu.displayName} dla DID %04X".format(did)
+            _codingBusy.value = false
+        }
+    }
+
+    /** Generic UDS WriteDataByIdentifier (service 0x2E) — used for coding/calibration bytes. */
+    fun codingWrite(ecu: ToyotaEcu, didHex: String, valueHex: String) {
+        val uds = repo.udsClient ?: return
+        val did = didHex.toIntOrNull(16) ?: run { _codingResult.value = "Nieprawidłowy DID (oczekiwano hex, np. F190)"; return }
+        val bytes = valueHex.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+            .mapNotNull { it.toIntOrNull(16) }.toIntArray()
+        if (bytes.isEmpty()) { _codingResult.value = "Nieprawidłowe dane (oczekiwano bajtów hex, np. 01 0A)"; return }
+        viewModelScope.launch {
+            _codingBusy.value = true
+            val ok = uds.writeDid(ecu, did, bytes)
+            _codingResult.value = if (ok) "Zapisano DID %04X [${ecu.displayName}]: %s".format(did, bytes.joinToString(" ") { "%02X".format(it) })
+            else "Zapis nieudany dla DID %04X [${ecu.displayName}]".format(did)
+            _codingBusy.value = false
+        }
+    }
+
+    // ───────────────────────────────── Informacje o ECU ─────────────────────────────────
+
+    data class EcuIdentDids(val software: String, val hardware: String, val serial: String, val vin: String)
+
+    private val _ecuInfo = MutableStateFlow<Map<ToyotaEcu, Map<String, String>>>(emptyMap())
+    val ecuInfo: StateFlow<Map<ToyotaEcu, Map<String, String>>> = _ecuInfo.asStateFlow()
+
+    private val _ecuInfoLoading = MutableStateFlow(false)
+    val ecuInfoLoading: StateFlow<Boolean> = _ecuInfoLoading.asStateFlow()
+
+    /**
+     * Reads the standard ISO 14229-1 identification DIDs (VIN, ECU software/hardware
+     * number, serial number) from one module — every real ECU supports at least some of
+     * these, though not all Toyota modules answer every one.
+     */
+    fun readEcuInfo(ecu: ToyotaEcu) {
+        val uds = repo.udsClient ?: return
+        viewModelScope.launch {
+            _ecuInfoLoading.value = true
+            val dids = linkedMapOf(
+                "VIN" to 0xF190,
+                "Numer oprogramowania ECU" to 0xF194,
+                "Numer sprzętowy ECU" to 0xF191,
+                "Numer seryjny" to 0xF18C,
+                "Numer części systemu" to 0xF187,
+            )
+            val out = LinkedHashMap<String, String>()
+            for ((label, did) in dids) {
+                val bytes = uds.readDid(ecu, did)
+                out[label] = when {
+                    bytes == null -> "—"
+                    did == 0xF190 -> bytes.map { it.toChar() }.joinToString("").trim('\u0000', ' ').ifBlank { "—" }
+                    else -> bytes.joinToString(" ") { "%02X".format(it and 0xFF) }
+                }
+            }
+            _ecuInfo.value = _ecuInfo.value.toMutableMap().apply { put(ecu, out) }
+            _ecuInfoLoading.value = false
+        }
+    }
+
     // ─────────────────────────────── Active tests (K-Line) ───────────────────────────────
 
     fun runKwpTest(test: KwpActiveTest, ecuAddress: Int, on: Boolean) {
