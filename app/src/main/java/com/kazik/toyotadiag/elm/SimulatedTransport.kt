@@ -94,14 +94,29 @@ private class SimulatedEcu {
     private var headerOn = true
     private var protocol = ObdProtocol.ISO_15765_11_500
     private var header = "7E0"
-    private var confirmedDtc = mutableListOf("P0171", "P0420", "C1551")
+    private var confirmedDtc = mutableListOf("P0171", "P0420", "C1551", "P0135")
     private var pendingDtc = mutableListOf("P0300")
+    private var permanentDtc = mutableListOf("P0171")
+
+    // Real catalog.sqlite adaptations (now bundled in the APK) carry arbitrary writeDid
+    // values per vehicle/ECU — unknown ahead of time. Rather than only answering a
+    // couple of hardcoded demo DIDs, any DID that's read for the first time is lazily
+    // created with a plausible default so every real catalog-sourced adaptation round
+    // trips (read → write → read-back-verify) exactly like it would on a real ECU.
     private val didStore = HashMap<Int, IntArray>().apply {
         put(0xF190, "JTDBR32E720123456".map { it.code }.toIntArray()) // simulated VIN
         put(0x1001, intArrayOf(0x01)) // simulated customization byte (e.g. door-lock mode)
         put(0x1002, intArrayOf(0x02)) // simulated customization byte (e.g. light timer)
     }
+
+    private fun didDefault(did: Int): IntArray =
+        didStore.getOrPut(did) { intArrayOf(0x00, 0x00, 0x00, 0x00) }
+
+    // ─────────────────────── Driving-cycle model (for believable live data) ───────────────────────
     private var rpm = 820.0
+    private var speedKmh = 0.0
+    private var throttlePct = 0.0
+    private var coolantC = 22.0 // cold start, warms up like a real engine
 
     fun handle(cmdRaw: String): String {
         val cmd = cmdRaw.uppercase()
@@ -122,13 +137,13 @@ private class SimulatedEcu {
             cmd.startsWith("01") -> handleMode01(cmd.removePrefix("01"))
             cmd == "03" -> dtcResponse(0x43, confirmedDtc)
             cmd == "07" -> dtcResponse(0x47, pendingDtc)
-            cmd == "0A" -> dtcResponse(0x4A, emptyList())
-            cmd == "04" -> { confirmedDtc = mutableListOf(); pendingDtc = mutableListOf(); frame("44") }
+            cmd == "0A" -> dtcResponse(0x4A, permanentDtc)
+            cmd == "04" -> { confirmedDtc = mutableListOf(); pendingDtc = mutableListOf(); permanentDtc = mutableListOf(); frame("44") }
             cmd.startsWith("0902") -> vinResponse()
             cmd.startsWith("22") -> readDidResponse(cmd.removePrefix("22"))
             cmd.startsWith("2E") -> writeDidResponse(cmd.removePrefix("2E"))
             cmd.startsWith("19") -> udsDtcResponse(cmd.removePrefix("19"))
-            cmd.startsWith("14") -> { confirmedDtc = mutableListOf(); pendingDtc = mutableListOf(); frame("54") }
+            cmd.startsWith("14") -> { confirmedDtc = mutableListOf(); pendingDtc = mutableListOf(); permanentDtc = mutableListOf(); frame("54") }
             cmd.startsWith("3E") -> frame("7E")
             cmd.startsWith("10") -> frame("50" + cmd.removePrefix("10"))
             cmd.startsWith("30") -> frame("70" + cmd.take(2)) // KWP IOControl positive response echo
@@ -148,27 +163,67 @@ private class SimulatedEcu {
     private fun handleMode01(pidHex: String): String {
         val pid = pidHex.take(2).toIntOrNull(16) ?: return "NO DATA"
         val t = (System.currentTimeMillis() - startedAt) / 1000.0
-        rpm = 820 + 60 * sin(t / 2.0) + Random.nextInt(-5, 5)
+
+        // A slow ~70s drive cycle: idle → accelerate → cruise → decelerate → idle, repeating,
+        // layered with engine warm-up, so the Dashboard shows believable, moving numbers
+        // instead of static placeholders.
+        val cyclePos = (t % 70.0) / 70.0
+        val drivingThrottle = when {
+            cyclePos < 0.15 -> 0.0
+            cyclePos < 0.35 -> (cyclePos - 0.15) / 0.20 // accelerating
+            cyclePos < 0.65 -> 0.25 + 0.05 * sin(t)      // cruising, small throttle flutter
+            cyclePos < 0.85 -> 0.0                        // decelerating / coasting
+            else -> 0.0                                    // idle
+        }.coerceIn(0.0, 1.0)
+        throttlePct = (throttlePct * 0.8 + drivingThrottle * 100.0 * 0.2)
+        val targetSpeed = when {
+            cyclePos < 0.15 -> 0.0
+            cyclePos < 0.35 -> (cyclePos - 0.15) / 0.20 * 90.0
+            cyclePos < 0.65 -> 90.0 + 10 * sin(t)
+            cyclePos < 0.85 -> 90.0 * (1 - (cyclePos - 0.65) / 0.20)
+            else -> 0.0
+        }.coerceIn(0.0, 180.0)
+        speedKmh = speedKmh * 0.9 + targetSpeed * 0.1
+        rpm = 820 + speedKmh * 28 + throttlePct * 6 + 15 * sin(t * 2.0) + Random.nextInt(-5, 5)
+        coolantC = (coolantC + 0.05 * (90.0 - coolantC)).coerceAtMost(92.0) // warms toward ~90°C
+        val stft = (2.0 * sin(t / 5.0)).coerceIn(-10.0, 10.0)
+        val ltft = (-1.5 + 0.5 * sin(t / 30.0))
+        val load = (15.0 + throttlePct * 0.7).coerceIn(10.0, 95.0)
+        val timingAdv = (10.0 + throttlePct * 0.2 - speedKmh * 0.02)
+        val maf = (2.0 + throttlePct * 0.25 + speedKmh * 0.08)
+        val milActive = confirmedDtc.isNotEmpty()
+
+        fun b(value: Double, scale: Double = 1.0, offset: Double = 0.0): Int =
+            (((value - offset) / scale).toInt()).coerceIn(0, 255)
+
         val data: IntArray = when (pid) {
-            0x00 -> intArrayOf(0xBE, 0x1F, 0xB8, 0x10) // supported PIDs bitmap (placeholder)
-            0x04 -> intArrayOf(45 + Random.nextInt(0, 5))
-            0x05 -> intArrayOf(90) // 50°C
-            0x06, 0x07, 0x08, 0x09 -> intArrayOf(128 + Random.nextInt(-3, 3))
-            0x0A -> intArrayOf(45)
-            0x0B -> intArrayOf(35 + Random.nextInt(0, 10))
-            0x0C -> { val v = rpm.toInt() * 4; intArrayOf((v shr 8) and 0xFF, v and 0xFF) }
-            0x0D -> intArrayOf(0)
-            0x0E -> intArrayOf(138)
-            0x0F -> intArrayOf(65)
-            0x10 -> intArrayOf(0x01, 0x90)
-            0x11 -> intArrayOf(14)
+            0x00 -> intArrayOf(0xBE, 0x1F, 0xB8, 0x13) // supported PIDs bitmap
+            0x04 -> intArrayOf(b(load, 100.0 / 255))
+            0x05 -> intArrayOf(b(coolantC, 1.0, -40.0))
+            0x06 -> intArrayOf((128 + stft * 128.0 / 100.0).toInt().coerceIn(0, 255))
+            0x07 -> intArrayOf((128 + ltft * 128.0 / 100.0).toInt().coerceIn(0, 255))
+            0x08 -> intArrayOf(126)
+            0x09 -> intArrayOf(125)
+            0x0A -> intArrayOf(45) // fuel pressure
+            0x0B -> intArrayOf((25 + load * 0.5).toInt().coerceIn(20, 100))
+            0x0C -> { val v = (rpm * 4).toInt().coerceIn(0, 16383); intArrayOf((v shr 8) and 0xFF, v and 0xFF) }
+            0x0D -> intArrayOf(speedKmh.toInt().coerceIn(0, 255))
+            0x0E -> intArrayOf((128 + timingAdv * 2).toInt().coerceIn(0, 255))
+            0x0F -> intArrayOf(b(coolantC - 15, 1.0, -40.0))
+            0x10 -> { val v = (maf * 100).toInt().coerceIn(0, 65535); intArrayOf((v shr 8) and 0xFF, v and 0xFF) }
+            0x11 -> intArrayOf(b(throttlePct, 100.0 / 255))
             0x1F -> { val s = t.toInt(); intArrayOf((s shr 8) and 0xFF, s and 0xFF) }
+            0x21 -> { val km = if (milActive) 42 else 0; intArrayOf((km shr 8) and 0xFF, km and 0xFF) }
             0x2F -> intArrayOf(180)
             0x33 -> intArrayOf(101)
-            0x42 -> intArrayOf(0x37, 0x50) // ~14.16 V
+            0x42 -> { val mv = (14160 + Random.nextInt(-80, 80)); intArrayOf((mv shr 8) and 0xFF, mv and 0xFF) }
+            0x43 -> { val v = (load * 255.0 / 100.0).toInt().coerceIn(0, 65535); intArrayOf((v shr 8) and 0xFF, v and 0xFF) }
+            0x44 -> { val v = 32768; intArrayOf((v shr 8) and 0xFF, v and 0xFF) } // λ ≈ 1.0
             0x46 -> intArrayOf(58)
+            0x5C -> intArrayOf(b(coolantC + 5, 1.0, -40.0))
+            0x5E -> { val v = ((1.0 + throttlePct * 0.05) * 20).toInt().coerceIn(0, 65535); intArrayOf((v shr 8) and 0xFF, v and 0xFF) }
             0xE6 -> intArrayOf(0x66)
-            0xEF -> intArrayOf(0x00, 0x02) // fuel pump bit set, idle
+            0xEF -> intArrayOf(0x00, if (speedKmh < 1.0) 0x02 else 0x00) // fuel pump bit set only near idle
             else -> return "NO DATA"
         }
         val hex = data.joinToString("") { "%02X".format(it) }
@@ -207,7 +262,7 @@ private class SimulatedEcu {
 
     private fun readDidResponse(rest: String): String {
         val did = rest.take(4).toIntOrNull(16) ?: return "NO DATA"
-        val value = didStore[did] ?: return "NO DATA"
+        val value = didDefault(did)
         val hex = value.joinToString("") { "%02X".format(it and 0xFF) }
         return frame("62" + "%04X".format(did) + hex)
     }
