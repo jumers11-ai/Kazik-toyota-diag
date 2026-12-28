@@ -8,10 +8,8 @@ import android.hardware.usb.UsbManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazik.toyotadiag.ToyotaDiagApp
-import com.kazik.toyotadiag.catalog.CatalogDownloader
 import com.kazik.toyotadiag.catalog.CatalogVehicle
 import com.kazik.toyotadiag.catalog.CustomizationItem
-import com.kazik.toyotadiag.catalog.DownloadProgress
 import com.kazik.toyotadiag.catalog.ToyotaVehicleIndex
 import com.kazik.toyotadiag.elm.ObdProtocol
 import com.kazik.toyotadiag.kwp.CorollaE12ActiveTests
@@ -53,6 +51,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val liveData: StateFlow<Map<Int, LiveValue>> get() = repo.liveData
     val dtcList: StateFlow<List<DtcEntry>> get() = repo.dtcList
     val catalogState get() = catalog.state
+    val catalogExtracting get() = catalog.extracting
 
     private val _vin = MutableStateFlow<String?>(prefs.selectedVehicleVin)
     val vin: StateFlow<String?> = _vin.asStateFlow()
@@ -70,8 +69,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _adaptations = MutableStateFlow<List<AdaptationUiState>>(emptyList())
     val adaptations: StateFlow<List<AdaptationUiState>> = _adaptations.asStateFlow()
 
-    private val _downloadProgress = MutableStateFlow<DownloadProgress?>(null)
-    val downloadProgress: StateFlow<DownloadProgress?> = _downloadProgress.asStateFlow()
 
     private val _updateAvailable = MutableStateFlow<ReleaseInfo?>(null)
     val updateAvailable: StateFlow<ReleaseInfo?> = _updateAvailable.asStateFlow()
@@ -83,6 +80,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         if (prefs.autoCheckUpdates) checkForUpdate()
+        viewModelScope.launch { catalog.extractIfNeeded() }
     }
 
     fun pairedBluetoothDevices(): List<BluetoothDevice> {
@@ -292,16 +290,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return shifted.toString(16).uppercase()
     }
 
-    // ───────────────────────────────── Catalog download ─────────────────────────────────
-
-    fun downloadCatalog() {
-        viewModelScope.launch {
-            CatalogDownloader.download(catalog.catalogDestination()).collect { progress ->
-                _downloadProgress.value = progress
-                if (progress is DownloadProgress.Done) catalog.reload()
-            }
-        }
-    }
 
     // ───────────────────────────────── Updates ─────────────────────────────────
 

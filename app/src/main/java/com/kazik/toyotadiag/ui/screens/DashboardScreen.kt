@@ -30,14 +30,14 @@ fun DashboardScreen(vm: MainViewModel) {
         if (simulated) {
             Surface(color = AccentCyan.copy(alpha = 0.15f)) {
                 Text(
-                    "Simulation mode — values are synthetic",
+                    "Tryb symulacji — wartości są syntetyczne",
                     color = AccentCyan,
                     modifier = Modifier.fillMaxWidth().padding(8.dp),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
         }
-        SectionHeader("Live data")
+        SectionHeader("Dane na żywo")
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             contentPadding = PaddingValues(12.dp),

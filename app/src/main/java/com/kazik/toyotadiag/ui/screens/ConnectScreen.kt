@@ -50,7 +50,7 @@ fun ConnectScreen(vm: MainViewModel, onConnected: () -> Unit) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Bluetooth") })
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Wi-Fi") })
             Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("Mini VCI (USB)") })
-            Tab(selected = tab == 3, onClick = { tab = 3 }, text = { Text("Simulation") })
+            Tab(selected = tab == 3, onClick = { tab = 3 }, text = { Text("Symulacja") })
         }
 
         Spacer(Modifier.height(16.dp))
@@ -76,7 +76,7 @@ fun ConnectScreen(vm: MainViewModel, onConnected: () -> Unit) {
 private fun BluetoothTab(devices: List<android.bluetooth.BluetoothDevice>, vm: MainViewModel) {
     if (devices.isEmpty()) {
         Text(
-            "No paired Bluetooth devices found. Pair your ELM327 adapter first in Android Bluetooth settings.",
+            "Nie znaleziono sparowanych urządzeń Bluetooth. Sparuj najpierw adapter ELM327 w ustawieniach Bluetooth Androida.",
             color = TextSecondary
         )
         return
@@ -91,7 +91,7 @@ private fun BluetoothTab(devices: List<android.bluetooth.BluetoothDevice>, vm: M
                     colors = ListItemDefaults.colors(containerColor = SurfaceElevated),
                 )
                 Button(onClick = { vm.connectBluetooth(device) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Connect")
+                    Text("Połącz")
                 }
             }
         }
@@ -103,13 +103,13 @@ private fun WifiTab(vm: MainViewModel) {
     var host by remember { mutableStateOf(vm.prefs.lastWifiHost) }
     var port by remember { mutableStateOf(vm.prefs.lastWifiPort.toString()) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedTextField(value = host, onValueChange = { host = it }, label = { Text("Host / IP") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = host, onValueChange = { host = it }, label = { Text("Host / adres IP") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(value = port, onValueChange = { port = it }, label = { Text("Port") }, modifier = Modifier.fillMaxWidth())
         Button(
             onClick = { vm.connectWifi(host, port.toIntOrNull() ?: 35000) },
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = ToyotaRed)
-        ) { Text("Connect over Wi-Fi") }
+        ) { Text("Połącz przez Wi-Fi") }
     }
 }
 
@@ -148,10 +148,10 @@ private fun UsbVciTab(vm: MainViewModel) {
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            "USB-OBD \"Mini VCI\"-style dongle, plugged in with an OTG cable. Works with " +
-                "adapters built on an FTDI or CH340 USB-serial chip that answer ELM327 AT " +
-                "commands. The original Xhorse J2534 binary protocol (Windows-only MVCI32.dll) " +
-                "is not supported — only the serial-port / ELM327 side of these adapters.",
+            "Adapter OBD typu \"Mini VCI\" podłączany kablem OTG. Działa z adapterami opartymi " +
+                "na układzie USB-serial FTDI lub CH340, które odpowiadają na komendy AT ELM327. " +
+                "Oryginalny binarny protokół Xhorse J2534 (sterownik MVCI32.dll tylko pod Windows) " +
+                "nie jest obsługiwany — tylko warstwa portu szeregowego / ELM327 tych adapterów.",
             color = TextSecondary,
             style = MaterialTheme.typography.bodySmall,
         )
@@ -161,15 +161,15 @@ private fun UsbVciTab(vm: MainViewModel) {
         ) {
             Icon(Icons.Filled.Refresh, null)
             Spacer(Modifier.width(8.dp))
-            Text("Scan for USB devices")
+            Text("Szukaj urządzeń USB")
         }
 
         if (permissionDenied) {
-            Text("USB permission denied.", color = StatusError, style = MaterialTheme.typography.bodySmall)
+            Text("Odmowa uprawnień USB.", color = StatusError, style = MaterialTheme.typography.bodySmall)
         }
 
         if (devices.isEmpty()) {
-            Text("No compatible USB-serial adapter detected. Plug it in via an OTG cable.", color = TextSecondary)
+            Text("Nie wykryto zgodnego adaptera USB-serial. Podłącz go kablem OTG.", color = TextSecondary)
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(devices) { device ->
@@ -204,7 +204,7 @@ private fun UsbVciTab(vm: MainViewModel) {
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
-                        ) { Text("Connect") }
+                        ) { Text("Połącz") }
                     }
                 }
             }
@@ -216,9 +216,9 @@ private fun UsbVciTab(vm: MainViewModel) {
 private fun SimulationTab(vm: MainViewModel) {
     Column {
         Text(
-            "Runs a virtual Toyota ECU entirely on the phone — RPM, temperatures, a couple of " +
-                "seeded fault codes, and writable adaptations. Use it to try every screen without " +
-                "a real adapter or car.",
+            "Uruchamia w pełni wirtualny sterownik Toyoty na telefonie — obroty, temperatury, kilka " +
+                "przykładowych kodów błędów oraz zapisywalne adaptacje. Pozwala wypróbować każdy " +
+                "ekran bez prawdziwego adaptera i auta.",
             color = TextSecondary
         )
         Spacer(Modifier.height(16.dp))
@@ -229,7 +229,7 @@ private fun SimulationTab(vm: MainViewModel) {
         ) {
             Icon(Icons.Filled.SmartToy, null)
             Spacer(Modifier.width(8.dp))
-            Text("Start simulation mode")
+            Text("Uruchom tryb symulacji")
         }
     }
 }

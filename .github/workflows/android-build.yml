@@ -29,6 +29,15 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Download factory catalog.sqlite into app assets
+        env:
+          CATALOG_URL: https://media.githubusercontent.com/media/kaikozlov/toyota-diagnostics/main/catalog/catalog.sqlite
+          CATALOG_SHA256: ff09ef63a171bf7c8386435bf9f83c4a7b84af28aa605733423244060eee1091
+        run: |
+          mkdir -p app/src/main/assets
+          curl -L --fail --retry 5 --retry-delay 10 -o app/src/main/assets/catalog.sqlite "$CATALOG_URL"
+          echo "$CATALOG_SHA256  app/src/main/assets/catalog.sqlite" | sha256sum -c -
+
       - name: Compute version
         id: ver
         run: |

@@ -30,12 +30,12 @@ private data class ServiceFunction(
  * the app reports plainly whether the ECU acknowledged the routine.
  */
 private val SERVICE_FUNCTIONS = listOf(
-    ServiceFunction("Engine oil maintenance reset", "Resets the oil-change interval reminder", ToyotaEcu.ENGINE, 0x0201),
-    ServiceFunction("Throttle body relearn", "Re-learns the closed-throttle position", ToyotaEcu.ENGINE, 0x0301),
-    ServiceFunction("New battery registration (EMPS)", "Tells the EPS ECU a new 12 V battery was fitted", ToyotaEcu.EPS_EMPS, 0x0202),
-    ServiceFunction("Steering angle sensor calibration", "Zeroes the steering angle sensor", ToyotaEcu.ABS_VSC, 0x0302),
-    ServiceFunction("Electric parking brake maintenance mode", "Retracts the EPB pads for pad/disc service", ToyotaEcu.ABS_VSC, 0x0401),
-    ServiceFunction("TPMS sensor registration", "Registers new TPMS sensor IDs to the body ECU", ToyotaEcu.BODY_GATEWAY, 0x0501),
+    ServiceFunction("Reset licznika wymiany oleju", "Zeruje przypomnienie o terminie wymiany oleju", ToyotaEcu.ENGINE, 0x0201),
+    ServiceFunction("Nauka przepustnicy", "Uczy sterownik położenia zamkniętej przepustnicy", ToyotaEcu.ENGINE, 0x0301),
+    ServiceFunction("Rejestracja nowego akumulatora (EMPS)", "Informuje sterownik EPS o zamontowaniu nowego akumulatora 12 V", ToyotaEcu.EPS_EMPS, 0x0202),
+    ServiceFunction("Kalibracja czujnika kąta skrętu kierownicy", "Zeruje czujnik kąta skrętu kierownicy", ToyotaEcu.ABS_VSC, 0x0302),
+    ServiceFunction("Tryb serwisowy elektrycznego hamulca postojowego", "Cofa szczęki EPB na czas wymiany klocków/tarcz", ToyotaEcu.ABS_VSC, 0x0401),
+    ServiceFunction("Rejestracja czujników TPMS", "Rejestruje nowe ID czujników ciśnienia w sterowniku nadwozia", ToyotaEcu.BODY_GATEWAY, 0x0501),
 )
 
 @Composable
@@ -43,7 +43,7 @@ fun ServiceScreen(vm: MainViewModel) {
     val status by vm.statusMessage.collectAsState()
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        WarningBanner("These routines write to the ECU. Only run them with the vehicle parked and the ignition on.")
+        WarningBanner("Te procedury zapisują dane do sterownika. Uruchamiaj je tylko w zaparkowanym samochodzie, przy włączonym zapłonie.")
         Spacer(Modifier.height(12.dp))
         status?.let { Text(it, color = TextSecondary, modifier = Modifier.padding(bottom = 8.dp)) }
 
@@ -53,9 +53,9 @@ fun ServiceScreen(vm: MainViewModel) {
                     Column(Modifier.padding(14.dp)) {
                         Text(fn.title, fontWeight = FontWeight.Bold)
                         Text(fn.description, color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
-                        Text("${fn.ecu.displayName} · routine 0x%04X".format(fn.routineId), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                        Text("${fn.ecu.displayName} · procedura 0x%04X".format(fn.routineId), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
                         Spacer(Modifier.height(8.dp))
-                        Button(onClick = { vm.runRoutine(fn.ecu, fn.routineId, true) }) { Text("Run") }
+                        Button(onClick = { vm.runRoutine(fn.ecu, fn.routineId, true) }) { Text("Uruchom") }
                     }
                 }
             }

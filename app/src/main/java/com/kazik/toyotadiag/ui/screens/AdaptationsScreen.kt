@@ -22,16 +22,16 @@ fun AdaptationsScreen(vm: MainViewModel) {
     val selectedVehicle by vm.selectedVehicle.collectAsState()
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Adaptations & calibrations", style = MaterialTheme.typography.titleLarge)
+        Text("Adaptacje i kalibracje", style = MaterialTheme.typography.titleLarge)
         Text(
-            selectedVehicle?.name ?: "Select a vehicle on the Dashboard tab to load its factory customization list.",
+            selectedVehicle?.name ?: "Wybierz pojazd w zakładce Ustawienia, aby wczytać jego fabryczną listę adaptacji.",
             color = TextSecondary,
             style = MaterialTheme.typography.bodyMedium
         )
         Spacer(Modifier.height(12.dp))
 
         if (adaptations.isEmpty()) {
-            EmptyState("No adaptation items loaded yet. Download the factory catalog in Settings, then pick a vehicle.")
+            EmptyState("Brak wczytanych adaptacji. Wybierz pojazd w zakładce Ustawienia.")
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(adaptations, key = { it.item.itemId }) { state ->
@@ -50,18 +50,18 @@ private fun AdaptationCard(state: AdaptationUiState, onRead: () -> Unit, onWrite
             Text(state.item.itemName, fontWeight = FontWeight.Bold)
             Text("${state.item.groupName} · ${state.item.ecuName}", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(6.dp))
-            Text("Current: ${state.currentValue ?: "—"}", color = AccentCyan)
+            Text("Aktualnie: ${state.currentValue ?: "—"}", color = AccentCyan)
             if (state.verifyFailed) {
-                Text("Written but read-back verification failed (Unverified)", color = StatusWarn, style = MaterialTheme.typography.bodyMedium)
+                Text("Zapisano, ale odczyt weryfikacyjny się nie zgadza (niepotwierdzone)", color = StatusWarn, style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onRead) { Text("Read") }
+                OutlinedButton(onClick = onRead) { Text("Odczytaj") }
                 if (state.item.choices.isNotEmpty()) {
                     var expanded by remember { mutableStateOf(false) }
                     Box {
                         OutlinedButton(onClick = { expanded = true }) {
-                            Text(choice.ifBlank { "Choose value" })
+                            Text(choice.ifBlank { "Wybierz wartość" })
                         }
                         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                             state.item.choices.forEach { opt ->
@@ -76,7 +76,7 @@ private fun AdaptationCard(state: AdaptationUiState, onRead: () -> Unit, onWrite
                     OutlinedTextField(
                         value = choice,
                         onValueChange = { choice = it },
-                        label = { Text("Value (hex)") },
+                        label = { Text("Wartość (hex)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                         modifier = Modifier.width(140.dp)
                     )
@@ -85,7 +85,7 @@ private fun AdaptationCard(state: AdaptationUiState, onRead: () -> Unit, onWrite
                     onClick = { if (choice.isNotBlank()) onWrite(choice) },
                     enabled = choice.isNotBlank() && !state.verifying,
                     colors = ButtonDefaults.buttonColors(containerColor = ToyotaRed)
-                ) { Text(if (state.verifying) "…" else "Write") }
+                ) { Text(if (state.verifying) "…" else "Zapisz") }
             }
         }
     }

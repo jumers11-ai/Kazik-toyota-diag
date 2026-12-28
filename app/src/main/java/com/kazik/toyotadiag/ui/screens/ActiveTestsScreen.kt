@@ -24,7 +24,7 @@ fun ActiveTestsScreen(vm: MainViewModel) {
     val statusMessage by vm.statusMessage.collectAsState()
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        WarningBanner("Active tests actuate real components. Use only on a parked vehicle with a stable battery (≥ 12.2 V).")
+        WarningBanner("Testy aktywne sterują rzeczywistymi podzespołami. Używaj tylko w zaparkowanym samochodzie, przy stabilnym napięciu akumulatora (≥ 12,2 V).")
         Spacer(Modifier.height(12.dp))
 
         statusMessage?.let {
@@ -33,18 +33,18 @@ fun ActiveTestsScreen(vm: MainViewModel) {
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                Text("Legacy K-Line engine ECU (ISO 9141-2 / KWP2000)", fontWeight = FontWeight.Bold, color = TextSecondary)
+                Text("Starszy sterownik silnika K-Line (ISO 9141-2 / KWP2000)", fontWeight = FontWeight.Bold, color = TextSecondary)
             }
             items(vm.klineActiveTests) { test ->
                 KwpTestCard(test, onRun = { on -> vm.runKwpTest(test, ENGINE_KLINE_ADDR, on) })
             }
             item { Spacer(Modifier.height(8.dp)) }
             item {
-                Text("Modern CAN ECUs — RoutineControl (service 0x31)", fontWeight = FontWeight.Bold, color = TextSecondary)
+                Text("Nowoczesne sterowniki CAN — RoutineControl (usługa 0x31)", fontWeight = FontWeight.Bold, color = TextSecondary)
             }
             item {
                 RoutineCard(
-                    title = "Radiator fan relay test",
+                    title = "Test przekaźnika wentylatora chłodnicy",
                     ecu = ToyotaEcu.ENGINE,
                     routineId = 0x0203,
                     onStart = { vm.runRoutine(ToyotaEcu.ENGINE, 0x0203, true) },
@@ -53,7 +53,7 @@ fun ActiveTestsScreen(vm: MainViewModel) {
             }
             item {
                 RoutineCard(
-                    title = "EVAP purge VSV test",
+                    title = "Test zaworu VSV układu EVAP",
                     ecu = ToyotaEcu.ENGINE,
                     routineId = 0x0301,
                     onStart = { vm.runRoutine(ToyotaEcu.ENGINE, 0x0301, true) },
@@ -71,12 +71,12 @@ private fun KwpTestCard(test: KwpActiveTest, onRun: (Boolean) -> Unit) {
             Text(test.nameRes, fontWeight = FontWeight.Bold)
             Text(test.descRes, color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
             if (test.requiresEngineStopped) {
-                Text("Requires engine stopped (0 rpm)", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodyMedium)
+                Text("Wymaga zatrzymanego silnika (0 obr./min)", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { onRun(true) }, modifier = Modifier.weight(1f)) { Text("Run") }
-                OutlinedButton(onClick = { onRun(false) }, modifier = Modifier.weight(1f)) { Text("Stop") }
+                Button(onClick = { onRun(true) }, modifier = Modifier.weight(1f)) { Text("Uruchom") }
+                OutlinedButton(onClick = { onRun(false) }, modifier = Modifier.weight(1f)) { Text("Zatrzymaj") }
             }
         }
     }
@@ -87,11 +87,11 @@ private fun RoutineCard(title: String, ecu: ToyotaEcu, routineId: Int, onStart: 
     Card(colors = CardDefaults.cardColors(containerColor = SurfaceElevated), shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.padding(14.dp)) {
             Text(title, fontWeight = FontWeight.Bold)
-            Text("${ecu.displayName} · routine 0x%04X".format(routineId), color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+            Text("${ecu.displayName} · procedura 0x%04X".format(routineId), color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onStart, modifier = Modifier.weight(1f)) { Text("Run") }
-                OutlinedButton(onClick = onStop, modifier = Modifier.weight(1f)) { Text("Stop") }
+                Button(onClick = onStart, modifier = Modifier.weight(1f)) { Text("Uruchom") }
+                OutlinedButton(onClick = onStop, modifier = Modifier.weight(1f)) { Text("Zatrzymaj") }
             }
         }
     }

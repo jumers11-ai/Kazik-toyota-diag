@@ -106,7 +106,7 @@ private fun MainScaffold(vm: MainViewModel, onDisconnected: () -> Unit) {
                     }
                     AssistChip(onClick = {}, label = { Text(label) })
                     IconButton(onClick = { vm.disconnect(); onDisconnected() }) {
-                        Icon(Icons.Filled.BluetoothDisabled, contentDescription = "Disconnect", tint = StatusError)
+                        Icon(Icons.Filled.BluetoothDisabled, contentDescription = "Rozłącz", tint = StatusError)
                     }
                 }
             )

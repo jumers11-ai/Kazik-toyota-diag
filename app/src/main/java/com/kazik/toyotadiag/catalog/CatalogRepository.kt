@@ -13,6 +13,12 @@ import java.io.File
  * Query layer over `catalog.sqlite`, ported query-for-query from the desktop suite's
  * `toyota_catalog.py` (ToyotaCatalog class): vehicles, their installed ECUs, the
  * customizations (adaptations/calibrations) compatible with those ECUs, and DTC text.
+ *
+ * The 344 MB factory catalog ships **built into the APK** as `assets/catalog.sqlite`
+ * (placed there by the CI build, verified by SHA-256 before packaging — see
+ * `.github/workflows/android-build.yml`). There is no in-app download: on first launch
+ * [extractIfNeeded] copies it once from the read-only asset into app-private storage so
+ * SQLite can open it, and every later launch is instant because the copy already exists.
  */
 class CatalogRepository(context: Context) {
 
@@ -24,18 +30,46 @@ class CatalogRepository(context: Context) {
     private val _state = MutableStateFlow(stateFor())
     val state: StateFlow<CatalogState> = _state
 
+    private val _extracting = MutableStateFlow(false)
+    val extracting: StateFlow<Boolean> = _extracting
+
     private fun stateFor(): CatalogState {
         val exists = catalogFile.exists()
         val sizeMb = if (exists) catalogFile.length() / (1024 * 1024) else 0
         return CatalogState(available = exists, sizeMb = sizeMb, path = catalogFile.absolutePath)
     }
 
-    fun catalogDestination(): File = catalogFile
-
     suspend fun reload() = withContext(Dispatchers.IO) {
         db?.close()
         db = CatalogDatabase.open(catalogFile)
         _state.value = stateFor()
+    }
+
+    /**
+     * Copies the bundled `assets/catalog.sqlite` into app-private storage the first time
+     * the app runs (SQLite cannot open a file straight out of a compressed APK). Safe to
+     * call on every launch — it is a no-op once the private copy already exists.
+     */
+    suspend fun extractIfNeeded() = withContext(Dispatchers.IO) {
+        if (catalogFile.exists() && catalogFile.length() > 1_000_000) {
+            if (db == null) reload()
+            return@withContext
+        }
+        _extracting.value = true
+        try {
+            catalogFile.parentFile?.mkdirs()
+            val tmp = File(catalogFile.parentFile, "catalog.sqlite.tmp")
+            runCatching {
+                appContext.assets.open("catalog.sqlite").use { input ->
+                    tmp.outputStream().use { output -> input.copyTo(output, 1 shl 20) }
+                }
+                if (catalogFile.exists()) catalogFile.delete()
+                tmp.renameTo(catalogFile)
+            }
+            reload()
+        } finally {
+            _extracting.value = false
+        }
     }
 
     private suspend fun ensureOpen(): CatalogDatabase? {

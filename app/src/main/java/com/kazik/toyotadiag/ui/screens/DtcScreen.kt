@@ -23,17 +23,17 @@ fun DtcScreen(vm: MainViewModel) {
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = { vm.scanDtc() }, modifier = Modifier.weight(1f)) { Text("Scan all ECUs") }
+            Button(onClick = { vm.scanDtc() }, modifier = Modifier.weight(1f)) { Text("Skanuj wszystkie sterowniki") }
             OutlinedButton(
                 onClick = { showClearConfirm = true },
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusError)
-            ) { Text("Clear codes") }
+            ) { Text("Kasuj kody") }
         }
         Spacer(Modifier.height(12.dp))
 
         if (dtcs.isEmpty()) {
-            EmptyState("No fault codes found. Tap \"Scan all ECUs\".")
+            EmptyState("Nie znaleziono kodów błędów. Dotknij \"Skanuj wszystkie sterowniki\".")
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(dtcs, key = { it.code + it.ecuName + it.status }) { dtc ->
@@ -67,12 +67,12 @@ fun DtcScreen(vm: MainViewModel) {
     if (showClearConfirm) {
         AlertDialog(
             onDismissRequest = { showClearConfirm = false },
-            title = { Text("Clear all fault codes?") },
-            text = { Text("This clears confirmed, pending and permanent codes on every responding ECU. Only do this with the engine off and ignition on.") },
+            title = { Text("Skasować wszystkie kody błędów?") },
+            text = { Text("Spowoduje to skasowanie kodów potwierdzonych, oczekujących i stałych we wszystkich odpowiadających sterownikach. Rób to tylko przy wyłączonym silniku i włączonym zapłonie.") },
             confirmButton = {
-                TextButton(onClick = { showClearConfirm = false; vm.clearDtc() }) { Text("Clear", color = StatusError) }
+                TextButton(onClick = { showClearConfirm = false; vm.clearDtc() }) { Text("Kasuj", color = StatusError) }
             },
-            dismissButton = { TextButton(onClick = { showClearConfirm = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showClearConfirm = false }) { Text("Anuluj") } }
         )
     }
 }
