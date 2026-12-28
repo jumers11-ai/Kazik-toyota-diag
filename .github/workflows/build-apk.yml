@@ -61,15 +61,26 @@ jobs:
           echo "Release APK: $APK ($(du -h "$APK" | cut -f1))"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK"
 
-      # APKs are published only to the GitHub Release (release assets do not count against
-      # the Actions artifact storage quota, which fills up fast now that each APK embeds
-      # the ~344 MB factory catalog). This is also where the in-app updater downloads from.
-      - name: Collect APKs for the GitHub Release
+      - name: Collect APKs
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/release/*.apk "dist/kazik-toyota-diag-v${{ steps.ver.outputs.name }}.apk"
           cp app/build/outputs/apk/debug/*.apk "dist/kazik-toyota-diag-v${{ steps.ver.outputs.name }}-debug.apk"
 
+      # Downloadable ZIP under Actions → this run → Artifacts. upload-artifact always packs
+      # the files into a ZIP, which compresses the uncompressed embedded sqlite well, so it's
+      # much smaller than the raw APK. Short retention keeps the Actions storage quota from
+      # filling up again (each APK is ~342 MB), and cancel-in-progress avoids piling up runs.
+      - name: Upload APK ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kazik-toyota-diag-v${{ steps.ver.outputs.name }}-apk
+          path: dist/*.apk
+          retention-days: 3
+          compression-level: 9
+
+      # Also published to the GitHub Release — release assets don't count against the Actions
+      # artifact quota, and this is what the in-app updater downloads from.
       - name: Publish GitHub Release (feeds the in-app updater)
         uses: softprops/action-gh-release@v2
         with:
