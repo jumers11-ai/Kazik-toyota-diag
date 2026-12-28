@@ -129,7 +129,7 @@ fun DashboardScreen(vm: MainViewModel) {
                 "Ostatni log zapisany: ${it.name}",
                 color = StatusOk,
                 style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 12.dp, top = 4.dp),
+                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp),
             )
         }
 
