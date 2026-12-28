@@ -107,6 +107,16 @@ jobs:
           path: shots
           retention-days: 3
 
+      # Latest screenshots only, one commit, on their own branch (never merged into main).
+      - name: Publish screenshots to the "screenshots" branch
+        if: always()
+        run: |
+          [ -d shots ] || exit 0
+          rm -rf /tmp/shots-branch && cp -r shots /tmp/shots-branch && cd /tmp/shots-branch
+          git init -q -b screenshots && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@github.com commit -q -m "Screenshots ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screenshots
+
       # Also published to the GitHub Release — release assets don't count against the Actions
       # artifact quota, and this is what the in-app updater downloads from.
       - name: Publish GitHub Release (feeds the in-app updater)
